@@ -1,17 +1,19 @@
-import { useCallback, useRef } from 'react';
+import { useCallback } from 'react';
 import { useChartStore } from '@/shared/stores/chartStore';
 import { DrawingInteraction } from '@/core/drawing-engine/interactions/DrawingInteraction';
 import type { DrawingType, DrawingPoint } from '@/shared/types/market';
 
+// Shared singleton so DrawingToolbar and ChartContainer use the same instance
+const sharedInteraction = new DrawingInteraction();
+
 export function useDrawings() {
   const { drawings, addDrawing, removeDrawing, activeDrawingTool, setActiveDrawingTool } =
     useChartStore();
-  const interactionRef = useRef(new DrawingInteraction());
 
   const startDrawing = useCallback(
     (type: DrawingType) => {
       setActiveDrawingTool(type);
-      interactionRef.current.activate(type, (drawType, points) => {
+      sharedInteraction.activate(type, (drawType, points) => {
         addDrawing({
           id: `draw_${Date.now()}`,
           type: drawType,
@@ -27,12 +29,12 @@ export function useDrawings() {
   );
 
   const cancelDrawing = useCallback(() => {
-    interactionRef.current.deactivate();
+    sharedInteraction.deactivate();
     setActiveDrawingTool(null);
   }, [setActiveDrawingTool]);
 
   const handleChartClick = useCallback((point: DrawingPoint) => {
-    interactionRef.current.handleClick(point);
+    sharedInteraction.handleClick(point);
   }, []);
 
   const deleteDrawing = useCallback(
@@ -56,6 +58,6 @@ export function useDrawings() {
     handleChartClick,
     deleteDrawing,
     clearAllDrawings,
-    interaction: interactionRef.current,
+    interaction: sharedInteraction,
   };
 }
