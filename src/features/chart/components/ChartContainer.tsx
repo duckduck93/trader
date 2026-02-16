@@ -13,7 +13,9 @@ import {
   calculateBollingerBands,
   calculateVWAP,
   calculateIchimoku,
+  calculateOrderBlocks,
 } from '@/core/indicators';
+import { OrderBlockPrimitive } from '@/core/indicators/OrderBlockPrimitive';
 import { renderHorizontalLine } from '@/core/drawing-engine/tools/HorizontalLine';
 import { renderFibonacci } from '@/core/drawing-engine/tools/FibonacciRetracement';
 import { TrendLinePrimitive } from '@/core/drawing-engine/tools/TrendLine';
@@ -39,6 +41,7 @@ export function ChartContainer() {
   const { t } = useI18n();
   const drawingLinesRef = useRef<IPriceLine[]>([]);
   const drawingPrimitivesRef = useRef<ISeriesPrimitive<Time>[]>([]);
+  const obPrimitivesRef = useRef<ISeriesPrimitive<Time>[]>([]);
 
   // Create chart
   useEffect(() => {
@@ -91,13 +94,40 @@ export function ChartContainer() {
       manager.removeOverlay(key);
     }
 
+    // Remove old OB primitives
+    const mainSeries = manager.getMainSeries();
+    if (mainSeries) {
+      for (const prim of obPrimitivesRef.current) {
+        try { mainSeries.detachPrimitive(prim); } catch { /* series may have been recreated */ }
+      }
+    }
+    obPrimitivesRef.current = [];
+
     // Add overlay indicators
     const overlayIndicators = indicators.filter((ind) =>
-      ['SMA', 'EMA', 'BollingerBands', 'VWAP', 'Ichimoku'].includes(ind.type) && ind.visible,
+      ['SMA', 'EMA', 'BollingerBands', 'VWAP', 'Ichimoku', 'OrderBlock'].includes(ind.type) && ind.visible,
     );
 
     for (const ind of overlayIndicators) {
-      addOverlayToChart(manager, chart, ind, data);
+      if (ind.type === 'OrderBlock') {
+        const series = manager.getMainSeries();
+        if (!series) continue;
+        const blocks = calculateOrderBlocks(data, ind.params.swingLength, ind.params.maxBlocks);
+        // Build end time map: OB start time -> mitigated time or last data time
+        const endTimes = new Map<number, number>();
+        for (const block of blocks) {
+          if (block.mitigated && block.mitigatedIndex < data.length) {
+            endTimes.set(block.time, data[block.mitigatedIndex].time);
+          } else {
+            endTimes.set(block.time, data[data.length - 1].time);
+          }
+        }
+        const prim = new OrderBlockPrimitive(blocks, endTimes);
+        series.attachPrimitive(prim);
+        obPrimitivesRef.current.push(prim);
+      } else {
+        addOverlayToChart(manager, chart, ind, data);
+      }
     }
   }, [indicators, data, theme]);
 

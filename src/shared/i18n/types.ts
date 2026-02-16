@@ -30,6 +30,7 @@ export interface TranslationKeys {
   'indicator.name.stochastic': string;
   'indicator.name.atr': string;
   'indicator.name.ichimoku': string;
+  'indicator.name.orderBlock': string;
 
   // Drawings
   'drawing.trendLine': string;
@@ -83,6 +84,7 @@ export interface TranslationKeys {
   'edu.indicator.stochastic': string;
   'edu.indicator.atr': string;
   'edu.indicator.ichimoku': string;
+  'edu.indicator.orderBlock': string;
   'edu.drawing.trendLine': string;
   'edu.drawing.horizontalLine': string;
   'edu.drawing.verticalLine': string;

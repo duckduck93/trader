@@ -30,6 +30,7 @@ export const ko: TranslationKeys = {
   'indicator.name.stochastic': '스토캐스틱',
   'indicator.name.atr': 'ATR (평균진폭)',
   'indicator.name.ichimoku': '일목균형표',
+  'indicator.name.orderBlock': '오더블록 (OB)',
 
   // Drawings
   'drawing.trendLine': '추세선',
@@ -97,6 +98,8 @@ export const ko: TranslationKeys = {
     'ATR(평균진폭)은 가격 변동성을 측정합니다. 값이 클수록 변동성이 높습니다. 손절매 설정이나 포지션 크기 결정에 활용됩니다. 방향성은 나타내지 않습니다.',
   'edu.indicator.ichimoku':
     '일목균형표는 전환선, 기준선, 선행스팬(구름), 후행스팬으로 구성됩니다. 구름 위는 상승 추세, 아래는 하락 추세입니다. 전환선이 기준선을 상향 돌파하면 매수 신호입니다.',
+  'edu.indicator.orderBlock':
+    '오더블록(OB)은 시장 구조를 깨뜨리는 큰 가격 움직임 직전의 마지막 반대 캔들을 식별합니다. 강세 OB(녹색)는 상승 돌파 전에 형성되어 지지 영역으로 작용합니다. 약세 OB(빨간색)는 하락 돌파 전에 형성되어 저항 영역으로 작용합니다. 흐릿한 블록은 가격이 해당 영역을 다시 방문하여 소멸(미티게이션)된 것입니다.',
   'edu.drawing.trendLine':
     '추세선은 두 개 이상의 고점이나 저점을 연결하여 추세 방향을 시각화합니다. 상승 추세선은 저점 연결, 하락 추세선은 고점 연결입니다. 추세선 이탈은 추세 전환 신호일 수 있습니다.',
   'edu.drawing.horizontalLine':

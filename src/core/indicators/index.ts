@@ -10,6 +10,7 @@ export { calculateVWAP } from './vwap';
 export { calculateStochastic } from './stochastic';
 export { calculateATR } from './atr';
 export { calculateIchimoku } from './ichimoku';
+export { calculateOrderBlocks } from './orderBlock';
 
 interface IndicatorMeta {
   nameKey: string;
@@ -31,4 +32,5 @@ export const INDICATOR_REGISTRY: IndicatorMeta[] = [
   { nameKey: 'indicator.name.stochastic', type: 'Stochastic', overlay: false, defaultParams: { k: 14, d: 3, smooth: 3 }, defaultColor: '#2196f3', descKey: 'edu.indicator.stochastic' },
   { nameKey: 'indicator.name.atr', type: 'ATR', overlay: false, defaultParams: { period: 14 }, defaultColor: '#ff5722', descKey: 'edu.indicator.atr' },
   { nameKey: 'indicator.name.ichimoku', type: 'Ichimoku', overlay: true, defaultParams: { tenkan: 9, kijun: 26, senkouB: 52 }, defaultColor: '#e91e63', descKey: 'edu.indicator.ichimoku' },
+  { nameKey: 'indicator.name.orderBlock', type: 'OrderBlock', overlay: true, defaultParams: { swingLength: 5, maxBlocks: 10 }, defaultColor: '#26a69a', descKey: 'edu.indicator.orderBlock' },
 ];

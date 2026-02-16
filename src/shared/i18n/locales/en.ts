@@ -30,6 +30,7 @@ export const en: TranslationKeys = {
   'indicator.name.stochastic': 'Stochastic',
   'indicator.name.atr': 'ATR',
   'indicator.name.ichimoku': 'Ichimoku',
+  'indicator.name.orderBlock': 'Order Block',
 
   // Drawings
   'drawing.trendLine': 'Trend Line',
@@ -97,6 +98,8 @@ export const en: TranslationKeys = {
     'ATR (Average True Range) measures price volatility. Higher values mean more volatility. Used for setting stop-losses and position sizing. It does not indicate direction.',
   'edu.indicator.ichimoku':
     'Ichimoku consists of Tenkan, Kijun, Senkou Span (cloud), and Chikou Span. Above the cloud is bullish, below is bearish. Tenkan crossing above Kijun is a buy signal.',
+  'edu.indicator.orderBlock':
+    'Order Blocks identify the last opposing candle before a significant price move that breaks market structure. Bullish OBs (green) form before upward breakouts and act as support zones. Bearish OBs (red) form before downward breakouts and act as resistance. Faded blocks have been mitigated (price returned to the zone).',
   'edu.drawing.trendLine':
     'Trend lines connect two or more highs or lows to visualize trend direction. Uptrend lines connect lows; downtrend lines connect highs. A break of the trend line may signal a reversal.',
   'edu.drawing.horizontalLine':
