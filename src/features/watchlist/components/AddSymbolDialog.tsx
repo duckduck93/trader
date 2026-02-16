@@ -3,6 +3,7 @@ import { Modal } from '@/shared/ui/Modal';
 import { SearchInput } from '@/shared/ui/SearchInput';
 import { fetchExchangeInfo, searchSymbols } from '@/shared/api/binance';
 import { useWatchlistStore } from '@/shared/stores/watchlistStore';
+import { useI18n } from '@/shared/i18n';
 import type { SymbolInfo } from '@/shared/types/market';
 
 interface AddSymbolDialogProps {
@@ -15,6 +16,7 @@ export function AddSymbolDialog({ open, onClose }: AddSymbolDialogProps) {
   const [allSymbols, setAllSymbols] = useState<SymbolInfo[]>([]);
   const [results, setResults] = useState<SymbolInfo[]>([]);
   const { addSymbol, symbols } = useWatchlistStore();
+  const { t } = useI18n();
 
   useEffect(() => {
     if (open && allSymbols.length === 0) {
@@ -37,9 +39,9 @@ export function AddSymbolDialog({ open, onClose }: AddSymbolDialogProps) {
   };
 
   return (
-    <Modal open={open} onClose={onClose} title="Add Symbol">
+    <Modal open={open} onClose={onClose} title={t('watchlist.addSymbol')}>
       <SearchInput
-        placeholder="Search symbol..."
+        placeholder={t('watchlist.searchPlaceholder')}
         value={query}
         onValueChange={setQuery}
         autoFocus
@@ -53,16 +55,16 @@ export function AddSymbolDialog({ open, onClose }: AddSymbolDialogProps) {
               key={s.symbol}
               onClick={() => !inList && handleAdd(s.symbol)}
               disabled={inList}
-              className={`flex w-full items-center justify-between px-3 py-1.5 text-sm ${
+              className={`flex w-full items-center justify-between rounded-md px-3 py-1.5 text-sm transition-colors ${
                 inList
-                  ? 'opacity-50'
+                  ? 'opacity-40'
                   : 'cursor-pointer hover:bg-[var(--bg-tertiary)]'
               }`}
               style={{ color: 'var(--text-primary)' }}
             >
               <span className="font-medium">{s.baseAsset}/{s.quoteAsset}</span>
               {inList && (
-                <span className="text-xs" style={{ color: 'var(--text-secondary)' }}>Added</span>
+                <span className="text-xs" style={{ color: 'var(--text-secondary)' }}>{t('watchlist.added')}</span>
               )}
             </button>
           );

@@ -2,6 +2,7 @@ import { SymbolSearch } from './SymbolSearch';
 import { TimeframeSelector } from './TimeframeSelector';
 import { ChartTypeSelector } from './ChartTypeSelector';
 import { IndicatorSelector } from './IndicatorSelector';
+import { LanguageSelector } from './LanguageSelector';
 import { useTheme } from '@/app/providers/ThemeProvider';
 import { Button } from '@/shared/ui/Button';
 
@@ -10,17 +11,18 @@ export function Header() {
 
   return (
     <header
-      className="flex h-10 items-center gap-2 border-b px-2"
+      className="flex h-11 items-center gap-1.5 border-b px-3"
       style={{ background: 'var(--bg-secondary)', borderColor: 'var(--border-color)' }}
     >
       <SymbolSearch />
-      <div className="mx-1 h-5 w-px" style={{ background: 'var(--border-color)' }} />
+      <div className="mx-1.5 h-5 w-px" style={{ background: 'var(--border-color)', opacity: 0.5 }} />
       <TimeframeSelector />
-      <div className="mx-1 h-5 w-px" style={{ background: 'var(--border-color)' }} />
+      <div className="mx-1.5 h-5 w-px" style={{ background: 'var(--border-color)', opacity: 0.5 }} />
       <ChartTypeSelector />
-      <div className="mx-1 h-5 w-px" style={{ background: 'var(--border-color)' }} />
+      <div className="mx-1.5 h-5 w-px" style={{ background: 'var(--border-color)', opacity: 0.5 }} />
       <IndicatorSelector />
       <div className="flex-1" />
+      <LanguageSelector />
       <Button size="sm" variant="ghost" onClick={toggleTheme}>
         {theme === 'dark' ? (
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">

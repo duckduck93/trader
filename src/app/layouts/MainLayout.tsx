@@ -1,7 +1,10 @@
 import { Outlet } from 'react-router';
 import { Header } from '@/features/chart/components/Header';
+import { useI18n } from '@/shared/i18n';
 
 export function MainLayout() {
+  const { t } = useI18n();
+
   return (
     <div className="flex h-full w-full flex-col" style={{ background: 'var(--bg-primary)' }}>
       <Header />
@@ -9,16 +12,16 @@ export function MainLayout() {
         <Outlet />
       </div>
       <footer
-        className="flex h-6 items-center border-t px-3 text-xs"
+        className="flex h-7 items-center border-t px-4 text-[11px]"
         style={{
           background: 'var(--bg-secondary)',
           borderColor: 'var(--border-color)',
           color: 'var(--text-secondary)',
         }}
       >
-        <span>TradingView Clone</span>
-        <span className="mx-2">|</span>
-        <span>Binance Data</span>
+        <span>{t('header.tradingViewClone')}</span>
+        <span className="mx-2 opacity-40">|</span>
+        <span>{t('header.binanceData')}</span>
       </footer>
     </div>
   );

@@ -103,9 +103,9 @@ export const TIMEFRAMES: { label: string; value: Timeframe }[] = [
   { label: '1M', value: '1M' },
 ];
 
-export const CHART_TYPES: { label: string; value: ChartType }[] = [
-  { label: 'Candles', value: 'Candlestick' },
-  { label: 'Line', value: 'Line' },
-  { label: 'Area', value: 'Area' },
-  { label: 'Bars', value: 'Bar' },
+export const CHART_TYPES: { labelKey: string; value: ChartType }[] = [
+  { labelKey: 'chartType.candles', value: 'Candlestick' },
+  { labelKey: 'chartType.line', value: 'Line' },
+  { labelKey: 'chartType.area', value: 'Area' },
+  { labelKey: 'chartType.bars', value: 'Bar' },
 ];

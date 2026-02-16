@@ -12,22 +12,23 @@ export { calculateATR } from './atr';
 export { calculateIchimoku } from './ichimoku';
 
 interface IndicatorMeta {
-  name: string;
+  nameKey: string;
   type: IndicatorType;
   overlay: boolean;
   defaultParams: Record<string, number>;
   defaultColor: string;
+  descKey: string;
 }
 
 export const INDICATOR_REGISTRY: IndicatorMeta[] = [
-  { name: 'SMA', type: 'SMA', overlay: true, defaultParams: { period: 20 }, defaultColor: '#2196f3' },
-  { name: 'EMA', type: 'EMA', overlay: true, defaultParams: { period: 20 }, defaultColor: '#ff9800' },
-  { name: 'RSI', type: 'RSI', overlay: false, defaultParams: { period: 14 }, defaultColor: '#ab47bc' },
-  { name: 'MACD', type: 'MACD', overlay: false, defaultParams: { fast: 12, slow: 26, signal: 9 }, defaultColor: '#2196f3' },
-  { name: 'Bollinger Bands', type: 'BollingerBands', overlay: true, defaultParams: { period: 20, stdDev: 2 }, defaultColor: '#7e57c2' },
-  { name: 'Volume', type: 'Volume', overlay: false, defaultParams: { maPeriod: 20 }, defaultColor: '#26a69a' },
-  { name: 'VWAP', type: 'VWAP', overlay: true, defaultParams: {}, defaultColor: '#e91e63' },
-  { name: 'Stochastic', type: 'Stochastic', overlay: false, defaultParams: { k: 14, d: 3, smooth: 3 }, defaultColor: '#2196f3' },
-  { name: 'ATR', type: 'ATR', overlay: false, defaultParams: { period: 14 }, defaultColor: '#ff5722' },
-  { name: 'Ichimoku', type: 'Ichimoku', overlay: true, defaultParams: { tenkan: 9, kijun: 26, senkouB: 52 }, defaultColor: '#e91e63' },
+  { nameKey: 'indicator.name.sma', type: 'SMA', overlay: true, defaultParams: { period: 20 }, defaultColor: '#2196f3', descKey: 'edu.indicator.sma' },
+  { nameKey: 'indicator.name.ema', type: 'EMA', overlay: true, defaultParams: { period: 20 }, defaultColor: '#ff9800', descKey: 'edu.indicator.ema' },
+  { nameKey: 'indicator.name.rsi', type: 'RSI', overlay: false, defaultParams: { period: 14 }, defaultColor: '#ab47bc', descKey: 'edu.indicator.rsi' },
+  { nameKey: 'indicator.name.macd', type: 'MACD', overlay: false, defaultParams: { fast: 12, slow: 26, signal: 9 }, defaultColor: '#2196f3', descKey: 'edu.indicator.macd' },
+  { nameKey: 'indicator.name.bollingerBands', type: 'BollingerBands', overlay: true, defaultParams: { period: 20, stdDev: 2 }, defaultColor: '#7e57c2', descKey: 'edu.indicator.bollingerBands' },
+  { nameKey: 'indicator.name.volume', type: 'Volume', overlay: false, defaultParams: { maPeriod: 20 }, defaultColor: '#26a69a', descKey: 'edu.indicator.volume' },
+  { nameKey: 'indicator.name.vwap', type: 'VWAP', overlay: true, defaultParams: {}, defaultColor: '#e91e63', descKey: 'edu.indicator.vwap' },
+  { nameKey: 'indicator.name.stochastic', type: 'Stochastic', overlay: false, defaultParams: { k: 14, d: 3, smooth: 3 }, defaultColor: '#2196f3', descKey: 'edu.indicator.stochastic' },
+  { nameKey: 'indicator.name.atr', type: 'ATR', overlay: false, defaultParams: { period: 14 }, defaultColor: '#ff5722', descKey: 'edu.indicator.atr' },
+  { nameKey: 'indicator.name.ichimoku', type: 'Ichimoku', overlay: true, defaultParams: { tenkan: 9, kijun: 26, senkouB: 52 }, defaultColor: '#e91e63', descKey: 'edu.indicator.ichimoku' },
 ];

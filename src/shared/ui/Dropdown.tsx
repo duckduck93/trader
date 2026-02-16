@@ -25,7 +25,7 @@ export function Dropdown({ trigger, children, align = 'left' }: DropdownProps) {
       <div onClick={() => setOpen(!open)}>{trigger}</div>
       {open && (
         <div
-          className={`absolute top-full mt-1 z-50 min-w-[160px] rounded border py-1 shadow-lg ${align === 'right' ? 'right-0' : 'left-0'}`}
+          className={`absolute top-full mt-1.5 z-50 min-w-[160px] rounded-lg border p-1.5 shadow-xl ${align === 'right' ? 'right-0' : 'left-0'}`}
           style={{
             background: 'var(--bg-secondary)',
             borderColor: 'var(--border-color)',
@@ -50,9 +50,9 @@ export function DropdownItem({
 }) {
   return (
     <button
-      className={`w-full text-left px-3 py-1.5 text-sm cursor-pointer transition-colors ${
+      className={`w-full text-left px-3 py-1.5 text-sm cursor-pointer transition-colors rounded-md ${
         active
-          ? 'text-[var(--accent-color)]'
+          ? 'text-[var(--accent-color)] bg-[var(--accent-color)]/10'
           : 'text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)]'
       }`}
       onClick={onClick}

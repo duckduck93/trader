@@ -15,10 +15,10 @@ export function Button({
   className = '',
   ...props
 }: ButtonProps) {
-  const base = 'inline-flex items-center justify-center rounded font-medium transition-colors cursor-pointer select-none';
+  const base = 'inline-flex items-center justify-center rounded-md font-medium transition-all duration-150 cursor-pointer select-none';
   const sizes = {
-    sm: 'px-2 py-1 text-xs',
-    md: 'px-3 py-1.5 text-sm',
+    sm: 'px-2.5 py-1 text-xs',
+    md: 'px-3.5 py-2 text-sm',
   };
   const variants = {
     default: active

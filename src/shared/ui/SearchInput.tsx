@@ -8,13 +8,14 @@ export function SearchInput({ onValueChange, className = '', ...props }: SearchI
   return (
     <div className={`relative ${className}`}>
       <svg
-        className="absolute left-2.5 top-1/2 -translate-y-1/2"
-        width="14"
-        height="14"
+        className="absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+        width="15"
+        height="15"
         viewBox="0 0 24 24"
         fill="none"
-        stroke="var(--text-secondary)"
+        stroke="var(--text-primary)"
         strokeWidth="2"
+        opacity={0.45}
         strokeLinecap="round"
         strokeLinejoin="round"
       >
@@ -23,7 +24,7 @@ export function SearchInput({ onValueChange, className = '', ...props }: SearchI
       </svg>
       <input
         type="text"
-        className="w-full rounded border py-1.5 pl-8 pr-3 text-sm outline-none"
+        className="w-full rounded-lg border py-2 pl-9 pr-3 text-sm outline-none transition-colors focus:border-[var(--accent-color)]"
         style={{
           background: 'var(--bg-tertiary)',
           borderColor: 'var(--border-color)',

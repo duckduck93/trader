@@ -1,11 +1,12 @@
 import { useEffect, useRef, useCallback } from 'react';
-import { LineSeries, type UTCTimestamp, type IPriceLine } from 'lightweight-charts';
+import { LineSeries, type UTCTimestamp, type IPriceLine, type ISeriesPrimitive, type Time } from 'lightweight-charts';
 import { ChartManager } from '@/core/chart-engine/ChartManager';
 import { useChartData } from '../hooks/useChartData';
 import { useAppStore } from '@/shared/stores/appStore';
 import { useChartStore } from '@/shared/stores/chartStore';
 import { useTheme } from '@/app/providers/ThemeProvider';
 import { useDrawings } from '../hooks/useDrawings';
+import { useI18n } from '@/shared/i18n';
 import {
   calculateSMA,
   calculateEMA,
@@ -15,6 +16,9 @@ import {
 } from '@/core/indicators';
 import { renderHorizontalLine } from '@/core/drawing-engine/tools/HorizontalLine';
 import { renderFibonacci } from '@/core/drawing-engine/tools/FibonacciRetracement';
+import { TrendLinePrimitive } from '@/core/drawing-engine/tools/TrendLine';
+import { RayPrimitive } from '@/core/drawing-engine/tools/Ray';
+import { VerticalLinePrimitive } from '@/core/drawing-engine/tools/VerticalLine';
 import type { IndicatorConfig, OHLCV } from '@/shared/types/market';
 
 function asTime(t: number) {
@@ -32,7 +36,9 @@ export function ChartContainer() {
   const { theme } = useTheme();
   const { data, loading, latestBar, loadMore } = useChartData(activeSymbol, timeframe);
   const { drawings, handleChartClick, activeDrawingTool } = useDrawings();
+  const { t } = useI18n();
   const drawingLinesRef = useRef<IPriceLine[]>([]);
+  const drawingPrimitivesRef = useRef<ISeriesPrimitive<Time>[]>([]);
 
   // Create chart
   useEffect(() => {
@@ -95,7 +101,7 @@ export function ChartContainer() {
     }
   }, [indicators, data, theme]);
 
-  // Render drawings as price lines
+  // Render drawings
   useEffect(() => {
     const manager = managerRef.current;
     const series = manager?.getMainSeries();
@@ -103,9 +109,15 @@ export function ChartContainer() {
 
     // Remove old drawing lines
     for (const line of drawingLinesRef.current) {
-      series.removePriceLine(line);
+      try { series.removePriceLine(line); } catch { /* series may have been recreated */ }
     }
     drawingLinesRef.current = [];
+
+    // Detach old primitives
+    for (const prim of drawingPrimitivesRef.current) {
+      try { series.detachPrimitive(prim); } catch { /* series may have been recreated */ }
+    }
+    drawingPrimitivesRef.current = [];
 
     // Render each drawing
     for (const drawing of drawings) {
@@ -119,23 +131,28 @@ export function ChartContainer() {
           }
           break;
         }
-        case 'TrendLine':
+        case 'TrendLine': {
+          if (drawing.points.length >= 2) {
+            const prim = new TrendLinePrimitive(drawing.points, drawing.color, drawing.lineWidth);
+            series.attachPrimitive(prim);
+            drawingPrimitivesRef.current.push(prim);
+          }
+          break;
+        }
         case 'Ray': {
           if (drawing.points.length >= 2) {
-            const line = series.createPriceLine({
-              price: drawing.points[1].price,
-              color: drawing.color,
-              lineWidth: 1,
-              lineStyle: drawing.type === 'Ray' ? 2 : 0,
-              axisLabelVisible: true,
-              title: drawing.type,
-            });
-            drawingLinesRef.current.push(line);
+            const prim = new RayPrimitive(drawing.points, drawing.color, drawing.lineWidth);
+            series.attachPrimitive(prim);
+            drawingPrimitivesRef.current.push(prim);
           }
           break;
         }
         case 'VerticalLine': {
-          // Vertical lines rendered as markers
+          if (drawing.points.length >= 1) {
+            const prim = new VerticalLinePrimitive(drawing.points[0].time, drawing.color, drawing.lineWidth);
+            series.attachPrimitive(prim);
+            drawingPrimitivesRef.current.push(prim);
+          }
           break;
         }
         case 'FibonacciRetracement': {
@@ -216,7 +233,7 @@ export function ChartContainer() {
           className="absolute inset-0 z-10 flex items-center justify-center"
           style={{ background: 'var(--bg-primary)' }}
         >
-          <span style={{ color: 'var(--text-secondary)' }}>Loading...</span>
+          <span style={{ color: 'var(--text-secondary)' }}>{t('chart.loading')}</span>
         </div>
       )}
       <div ref={containerRef} className="h-full w-full" style={{ cursor: activeDrawingTool ? 'crosshair' : undefined }} />

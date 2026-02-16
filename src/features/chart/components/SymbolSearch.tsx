@@ -2,10 +2,12 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { SearchInput } from '@/shared/ui/SearchInput';
 import { fetchExchangeInfo, searchSymbols } from '@/shared/api/binance';
 import { useAppStore } from '@/shared/stores/appStore';
+import { useI18n } from '@/shared/i18n';
 import type { SymbolInfo } from '@/shared/types/market';
 
 export function SymbolSearch() {
   const { activeSymbol, setActiveSymbol } = useAppStore();
+  const { t } = useI18n();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [allSymbols, setAllSymbols] = useState<SymbolInfo[]>([]);
@@ -45,7 +47,7 @@ export function SymbolSearch() {
     <div ref={ref} className="relative">
       <button
         onClick={() => setOpen(!open)}
-        className="flex items-center gap-1 rounded px-2 py-1 text-sm font-semibold cursor-pointer hover:bg-[var(--bg-tertiary)]"
+        className="flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-sm font-semibold cursor-pointer transition-colors hover:bg-[var(--bg-tertiary)]"
         style={{ color: 'var(--text-primary)' }}
       >
         {activeSymbol}
@@ -55,25 +57,25 @@ export function SymbolSearch() {
       </button>
       {open && (
         <div
-          className="absolute left-0 top-full z-50 mt-1 w-72 rounded border shadow-lg"
+          className="absolute left-0 top-full z-50 mt-1.5 w-72 rounded-lg border shadow-xl"
           style={{ background: 'var(--bg-secondary)', borderColor: 'var(--border-color)' }}
         >
-          <div className="p-2">
+          <div className="p-2.5">
             <SearchInput
-              placeholder="Search symbol..."
+              placeholder={t('search.symbolPlaceholder')}
               value={query}
               onValueChange={setQuery}
               autoFocus
             />
           </div>
-          <div className="max-h-64 overflow-y-auto">
+          <div className="max-h-64 overflow-y-auto px-1.5 pb-1.5">
             {results.map((s) => (
               <button
                 key={s.symbol}
                 onClick={() => handleSelect(s.symbol)}
-                className={`flex w-full items-center justify-between px-3 py-1.5 text-sm cursor-pointer ${
+                className={`flex w-full items-center justify-between rounded-md px-3 py-1.5 text-sm cursor-pointer transition-colors ${
                   s.symbol === activeSymbol
-                    ? 'text-[var(--accent-color)]'
+                    ? 'text-[var(--accent-color)] bg-[var(--accent-color)]/10'
                     : 'text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)]'
                 }`}
               >

@@ -14,23 +14,23 @@ export function WatchlistItem({ symbol, onRemove }: WatchlistItemProps) {
 
   return (
     <div
-      className={`flex items-center justify-between px-3 py-1.5 cursor-pointer text-xs transition-colors ${
+      className={`group flex items-center justify-between px-3 py-2 cursor-pointer text-xs transition-colors ${
         isActive ? 'bg-[var(--bg-tertiary)]' : 'hover:bg-[var(--bg-tertiary)]'
       }`}
       onClick={() => setActiveSymbol(symbol)}
     >
-      <div className="flex flex-col">
+      <div className="flex flex-col gap-0.5">
         <span className="font-medium" style={{ color: 'var(--text-primary)' }}>
           {symbol.replace('USDT', '')}
         </span>
-        <span style={{ color: 'var(--text-secondary)' }}>USDT</span>
+        <span className="text-[10px]" style={{ color: 'var(--text-secondary)' }}>USDT</span>
       </div>
 
-      <div className="flex flex-col items-end">
+      <div className="flex flex-col items-end gap-0.5">
         <span style={{ color: 'var(--text-primary)' }}>
           {priceData?.price ?? '—'}
         </span>
-        <span style={{ color: isUp ? 'var(--up-color)' : 'var(--down-color)' }}>
+        <span className="text-[10px] font-medium" style={{ color: isUp ? 'var(--up-color)' : 'var(--down-color)' }}>
           {priceData ? `${isUp ? '+' : ''}${priceData.changePercent}%` : '—'}
         </span>
       </div>
@@ -40,7 +40,7 @@ export function WatchlistItem({ symbol, onRemove }: WatchlistItemProps) {
           e.stopPropagation();
           onRemove(symbol);
         }}
-        className="ml-1 opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
+        className="ml-1.5 opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer hover:text-[var(--down-color)]"
         style={{ color: 'var(--text-secondary)' }}
       >
         &times;

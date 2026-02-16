@@ -22,19 +22,19 @@ export function Modal({ open, onClose, title, children }: ModalProps) {
     <div className="fixed inset-0 z-[100] flex items-center justify-center">
       <div className="absolute inset-0 bg-black/50" onClick={onClose} />
       <div
-        className="relative z-10 w-full max-w-md rounded-lg border p-4 shadow-xl"
+        className="relative z-10 w-full max-w-md rounded-xl border p-5 shadow-2xl"
         style={{
           background: 'var(--bg-secondary)',
           borderColor: 'var(--border-color)',
         }}
       >
-        <div className="mb-3 flex items-center justify-between">
+        <div className="mb-4 flex items-center justify-between">
           <h3 className="text-sm font-semibold" style={{ color: 'var(--text-primary)' }}>
             {title}
           </h3>
           <button
             onClick={onClose}
-            className="text-lg leading-none cursor-pointer"
+            className="flex h-6 w-6 items-center justify-center rounded-md text-lg leading-none cursor-pointer transition-colors hover:bg-[var(--bg-tertiary)]"
             style={{ color: 'var(--text-secondary)' }}
           >
             &times;

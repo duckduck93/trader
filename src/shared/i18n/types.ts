@@ -1,0 +1,99 @@
+export type Locale = 'ko' | 'en';
+
+export interface TranslationKeys {
+  // Header
+  'header.tradingViewClone': string;
+  'header.binanceData': string;
+
+  // Chart
+  'chart.loading': string;
+
+  // Chart Types
+  'chartType.candles': string;
+  'chartType.line': string;
+  'chartType.area': string;
+  'chartType.bars': string;
+
+  // Indicators
+  'indicator.title': string;
+  'indicator.active': string;
+  'indicator.searchPlaceholder': string;
+  'indicator.overlay': string;
+  'indicator.pane': string;
+  'indicator.name.sma': string;
+  'indicator.name.ema': string;
+  'indicator.name.rsi': string;
+  'indicator.name.macd': string;
+  'indicator.name.bollingerBands': string;
+  'indicator.name.volume': string;
+  'indicator.name.vwap': string;
+  'indicator.name.stochastic': string;
+  'indicator.name.atr': string;
+  'indicator.name.ichimoku': string;
+
+  // Drawings
+  'drawing.trendLine': string;
+  'drawing.horizontalLine': string;
+  'drawing.verticalLine': string;
+  'drawing.ray': string;
+  'drawing.fibonacci': string;
+  'drawing.clearAll': string;
+
+  // Watchlist
+  'watchlist.title': string;
+  'watchlist.addSymbol': string;
+  'watchlist.searchPlaceholder': string;
+  'watchlist.added': string;
+
+  // Alerts
+  'alert.title': string;
+  'alert.noAlerts': string;
+  'alert.triggered': string;
+  'alert.createTitle': string;
+  'alert.symbol': string;
+  'alert.condition': string;
+  'alert.price': string;
+  'alert.enterPrice': string;
+  'alert.messageOptional': string;
+  'alert.messagePlaceholder': string;
+  'alert.createButton': string;
+  'alert.conditionAbove': string;
+  'alert.conditionBelow': string;
+  'alert.conditionCross': string;
+
+  // Search
+  'search.symbolPlaceholder': string;
+
+  // Language
+  'lang.ko': string;
+  'lang.en': string;
+
+  // Educational Tooltips
+  'edu.chartType.candles': string;
+  'edu.chartType.line': string;
+  'edu.chartType.area': string;
+  'edu.chartType.bars': string;
+  'edu.indicator.sma': string;
+  'edu.indicator.ema': string;
+  'edu.indicator.rsi': string;
+  'edu.indicator.macd': string;
+  'edu.indicator.bollingerBands': string;
+  'edu.indicator.volume': string;
+  'edu.indicator.vwap': string;
+  'edu.indicator.stochastic': string;
+  'edu.indicator.atr': string;
+  'edu.indicator.ichimoku': string;
+  'edu.drawing.trendLine': string;
+  'edu.drawing.horizontalLine': string;
+  'edu.drawing.verticalLine': string;
+  'edu.drawing.ray': string;
+  'edu.drawing.fibonacci': string;
+  'edu.timeframe': string;
+  'edu.alert.conditionAbove': string;
+  'edu.alert.conditionBelow': string;
+  'edu.alert.conditionCross': string;
+  'edu.watchlist': string;
+  'edu.alert': string;
+}
+
+export type TranslationKey = keyof TranslationKeys;
