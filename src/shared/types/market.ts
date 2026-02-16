@@ -54,9 +54,9 @@ export interface IndicatorConfig {
 export type IndicatorType =
   | 'SMA' | 'EMA' | 'RSI' | 'MACD'
   | 'BollingerBands' | 'Volume' | 'VWAP'
-  | 'Stochastic' | 'ATR' | 'Ichimoku' | 'OrderBlock';
+  | 'Stochastic' | 'ATR' | 'Ichimoku' | 'OrderBlock' | 'FVG';
 
-export type OverlayIndicator = 'SMA' | 'EMA' | 'BollingerBands' | 'VWAP' | 'Ichimoku' | 'OrderBlock';
+export type OverlayIndicator = 'SMA' | 'EMA' | 'BollingerBands' | 'VWAP' | 'Ichimoku' | 'OrderBlock' | 'FVG';
 export type PaneIndicator = 'RSI' | 'MACD' | 'Stochastic' | 'ATR' | 'Volume';
 
 export interface DrawingTool {

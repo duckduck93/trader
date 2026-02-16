@@ -14,8 +14,10 @@ import {
   calculateVWAP,
   calculateIchimoku,
   calculateOrderBlocks,
+  calculateFVG,
 } from '@/core/indicators';
 import { OrderBlockPrimitive } from '@/core/indicators/OrderBlockPrimitive';
+import { FVGPrimitive } from '@/core/indicators/FVGPrimitive';
 import { renderHorizontalLine } from '@/core/drawing-engine/tools/HorizontalLine';
 import { renderFibonacci } from '@/core/drawing-engine/tools/FibonacciRetracement';
 import { TrendLinePrimitive } from '@/core/drawing-engine/tools/TrendLine';
@@ -105,7 +107,7 @@ export function ChartContainer() {
 
     // Add overlay indicators
     const overlayIndicators = indicators.filter((ind) =>
-      ['SMA', 'EMA', 'BollingerBands', 'VWAP', 'Ichimoku', 'OrderBlock'].includes(ind.type) && ind.visible,
+      ['SMA', 'EMA', 'BollingerBands', 'VWAP', 'Ichimoku', 'OrderBlock', 'FVG'].includes(ind.type) && ind.visible,
     );
 
     for (const ind of overlayIndicators) {
@@ -123,6 +125,21 @@ export function ChartContainer() {
           }
         }
         const prim = new OrderBlockPrimitive(blocks, endTimes);
+        series.attachPrimitive(prim);
+        obPrimitivesRef.current.push(prim);
+      } else if (ind.type === 'FVG') {
+        const series = manager.getMainSeries();
+        if (!series) continue;
+        const gaps = calculateFVG(data, ind.params.filterPercent, ind.params.maxGaps);
+        const endTimes = new Map<number, number>();
+        for (const gap of gaps) {
+          if (gap.filled && gap.filledIndex < data.length) {
+            endTimes.set(gap.time, data[gap.filledIndex].time);
+          } else {
+            endTimes.set(gap.time, data[data.length - 1].time);
+          }
+        }
+        const prim = new FVGPrimitive(gaps, endTimes);
         series.attachPrimitive(prim);
         obPrimitivesRef.current.push(prim);
       } else {

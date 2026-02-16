@@ -31,6 +31,7 @@ export const en: TranslationKeys = {
   'indicator.name.atr': 'ATR',
   'indicator.name.ichimoku': 'Ichimoku',
   'indicator.name.orderBlock': 'Order Block',
+  'indicator.name.fvg': 'FVG (Fair Value Gap)',
 
   // Drawings
   'drawing.trendLine': 'Trend Line',
@@ -100,6 +101,8 @@ export const en: TranslationKeys = {
     'Ichimoku consists of Tenkan, Kijun, Senkou Span (cloud), and Chikou Span. Above the cloud is bullish, below is bearish. Tenkan crossing above Kijun is a buy signal.',
   'edu.indicator.orderBlock':
     'Order Blocks identify the last opposing candle before a significant price move that breaks market structure. Bullish OBs (green) form before upward breakouts and act as support zones. Bearish OBs (red) form before downward breakouts and act as resistance. Faded blocks have been mitigated (price returned to the zone).',
+  'edu.indicator.fvg':
+    'FVG (Fair Value Gap) detects price imbalances where a gap exists between three consecutive candles. A bullish FVG occurs when candle 3\'s low is above candle 1\'s high, indicating strong buying pressure. A bearish FVG occurs when candle 3\'s high is below candle 1\'s low, indicating strong selling pressure. Unfilled FVGs often act as magnets where price tends to return.',
   'edu.drawing.trendLine':
     'Trend lines connect two or more highs or lows to visualize trend direction. Uptrend lines connect lows; downtrend lines connect highs. A break of the trend line may signal a reversal.',
   'edu.drawing.horizontalLine':

@@ -11,6 +11,7 @@ export { calculateStochastic } from './stochastic';
 export { calculateATR } from './atr';
 export { calculateIchimoku } from './ichimoku';
 export { calculateOrderBlocks } from './orderBlock';
+export { calculateFVG } from './fvg';
 
 interface IndicatorMeta {
   nameKey: string;
@@ -33,4 +34,5 @@ export const INDICATOR_REGISTRY: IndicatorMeta[] = [
   { nameKey: 'indicator.name.atr', type: 'ATR', overlay: false, defaultParams: { period: 14 }, defaultColor: '#ff5722', descKey: 'edu.indicator.atr' },
   { nameKey: 'indicator.name.ichimoku', type: 'Ichimoku', overlay: true, defaultParams: { tenkan: 9, kijun: 26, senkouB: 52 }, defaultColor: '#e91e63', descKey: 'edu.indicator.ichimoku' },
   { nameKey: 'indicator.name.orderBlock', type: 'OrderBlock', overlay: true, defaultParams: { swingLength: 5, maxBlocks: 10 }, defaultColor: '#26a69a', descKey: 'edu.indicator.orderBlock' },
+  { nameKey: 'indicator.name.fvg', type: 'FVG', overlay: true, defaultParams: { filterPercent: 0, maxGaps: 20 }, defaultColor: '#42a5f5', descKey: 'edu.indicator.fvg' },
 ];
