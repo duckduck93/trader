@@ -48,7 +48,7 @@ export function ChartContainer() {
   const drawingLinesRef = useRef<IPriceLine[]>([]);
   const drawingPrimitivesRef = useRef<ISeriesPrimitive<Time>[]>([]);
   const obPrimitivesRef = useRef<ISeriesPrimitive<Time>[]>([]);
-  const tradeMarkerRef = useRef<ISeriesPrimitive<Time> | null>(null);
+  const tradeMarkerRef = useRef<TradeMarkerPrimitive | null>(null);
 
   // Create chart
   useEffect(() => {
@@ -218,7 +218,7 @@ export function ChartContainer() {
     }
   }, [drawings, data]);
 
-  // Render backtest trade markers
+  // Render backtest trade markers (attach/detach on result change)
   useEffect(() => {
     const manager = managerRef.current;
     const series = manager?.getMainSeries();
@@ -236,7 +236,14 @@ export function ChartContainer() {
       series.attachPrimitive(prim);
       tradeMarkerRef.current = prim;
     }
-  }, [backtestResult, highlightedTradeId, data]);
+  }, [backtestResult, data]);
+
+  // Update highlighted trade without recreating primitive
+  useEffect(() => {
+    if (tradeMarkerRef.current) {
+      tradeMarkerRef.current.setHighlightedId(highlightedTradeId);
+    }
+  }, [highlightedTradeId]);
 
   // Scroll to highlighted trade
   useEffect(() => {

@@ -1,3 +1,4 @@
+import { useNavigate, useLocation } from 'react-router';
 import { SymbolSearch } from './SymbolSearch';
 import { TimeframeSelector } from './TimeframeSelector';
 import { ChartTypeSelector } from './ChartTypeSelector';
@@ -11,8 +12,11 @@ import { Button } from '@/shared/ui/Button';
 export function Header() {
   const { theme, toggleTheme } = useTheme();
   const { t } = useI18n();
+  const navigate = useNavigate();
+  const location = useLocation();
   const panelOpen = useBacktestStore((s) => s.panelOpen);
   const togglePanel = useBacktestStore((s) => s.togglePanel);
+  const isBacktestPage = location.pathname === '/backtest';
 
   return (
     <header
@@ -29,6 +33,14 @@ export function Header() {
       <div className="mx-1.5 h-5 w-px" style={{ background: 'var(--border-color)', opacity: 0.5 }} />
       <Button size="sm" variant="ghost" active={panelOpen} onClick={togglePanel}>
         {t('backtest.title')}
+      </Button>
+      <Button
+        size="sm"
+        variant="ghost"
+        active={isBacktestPage}
+        onClick={() => navigate(isBacktestPage ? '/' : '/backtest')}
+      >
+        {t('simulation.title')}
       </Button>
       <div className="flex-1" />
       <LanguageSelector />

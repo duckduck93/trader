@@ -1,4 +1,6 @@
 export { BacktestEngine } from './BacktestEngine';
+export { SimulationEngine } from './SimulationEngine';
+export type { SimulationState } from './SimulationEngine';
 export { calculateMetrics } from './metrics';
 export {
   createStrategy,

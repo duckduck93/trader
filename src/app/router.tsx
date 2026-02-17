@@ -13,6 +13,13 @@ export const router = createBrowserRouter([
           return { Component: ChartPage };
         },
       },
+      {
+        path: 'backtest',
+        lazy: async () => {
+          const { BacktestSimulationPage } = await import('@/features/backtest/components/BacktestSimulationPage');
+          return { Component: BacktestSimulationPage };
+        },
+      },
     ],
   },
 ]);

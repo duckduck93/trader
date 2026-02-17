@@ -140,6 +140,12 @@ export interface TranslationKeys {
   'backtest.trade.weight': string;
   'backtest.trade.entryScore': string;
   'backtest.trade.exitScore': string;
+  'backtest.trade.entryTime': string;
+  'backtest.trade.exitTime': string;
+  'backtest.trade.size': string;
+  'backtest.trade.commission': string;
+  'backtest.trade.holdBars': string;
+  'backtest.trade.detail': string;
   'backtest.long': string;
   'backtest.short': string;
   'backtest.strategy.smaCrossover': string;
@@ -151,6 +157,32 @@ export interface TranslationKeys {
   'backtest.startDate': string;
   'backtest.endDate': string;
   'backtest.allPeriod': string;
+
+  // Simulation
+  'simulation.title': string;
+  'simulation.market': string;
+  'simulation.timeframe': string;
+  'simulation.loadData': string;
+  'simulation.loadDescription': string;
+  'simulation.loading': string;
+  'simulation.play': string;
+  'simulation.pause': string;
+  'simulation.stepForward': string;
+  'simulation.stepBack': string;
+  'simulation.reset': string;
+  'simulation.speed': string;
+  'simulation.currentBar': string;
+  'simulation.signal': string;
+  'simulation.noSignal': string;
+  'simulation.buy': string;
+  'simulation.sell': string;
+  'simulation.totalScore': string;
+  'simulation.position': string;
+  'simulation.noPosition': string;
+  'simulation.summary': string;
+  'simulation.equity': string;
+  'simulation.pnl': string;
+  'simulation.recentTrades': string;
 }
 
 export type TranslationKey = keyof TranslationKeys;

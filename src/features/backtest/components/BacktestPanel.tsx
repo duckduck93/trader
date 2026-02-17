@@ -512,6 +512,12 @@ function EquityChart({ result, theme }: { result: BacktestResult; theme: string 
 
 // ── Trades Tab ──────────────────────────────────────────────────
 
+function formatDateTime(timestamp: number): string {
+  const d = new Date(timestamp * 1000);
+  const pad = (n: number) => n.toString().padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
 function TradesTab({ result, onTradeClick }: { result: BacktestResult | null; onTradeClick: (id: number | null) => void }) {
   const { t } = useI18n();
   const highlightedTradeId = useBacktestStore((s) => s.highlightedTradeId);
@@ -565,8 +571,14 @@ function TradesTab({ result, onTradeClick }: { result: BacktestResult | null; on
               >
                 {trade.side === 'long' ? t('backtest.long') : t('backtest.short')}
               </span>
+              <span
+                className="rounded px-1 py-0.5 text-[10px]"
+                style={{ color: 'var(--text-secondary)', background: 'var(--bg-secondary)' }}
+              >
+                {trade.bars}{t('backtest.trade.holdBars')}
+              </span>
               <span className="flex-1 text-right" style={{ color: 'var(--text-secondary)' }}>
-                {formatPrice(trade.entryPrice)}<span style={{ color: 'var(--text-secondary)', opacity: 0.5 }}>{' \u2192 '}</span>{formatPrice(trade.exitPrice)}
+                {formatPrice(trade.entryPrice)}<span style={{ opacity: 0.5 }}>{' \u2192 '}</span>{formatPrice(trade.exitPrice)}
               </span>
               <span
                 className="min-w-[60px] text-right font-semibold"
@@ -574,31 +586,71 @@ function TradesTab({ result, onTradeClick }: { result: BacktestResult | null; on
               >
                 {trade.pnl >= 0 ? '+' : ''}{trade.pnl.toFixed(2)}
               </span>
+              <span
+                className="min-w-[48px] text-right text-[10px]"
+                style={{ color: trade.pnlPercent >= 0 ? 'var(--up-color)' : 'var(--down-color)', opacity: 0.8 }}
+              >
+                ({trade.pnlPercent >= 0 ? '+' : ''}{trade.pnlPercent.toFixed(2)}%)
+              </span>
+            </div>
+
+            {/* Expand toggle row */}
+            <div
+              className="flex items-center justify-between border-t px-2 py-0.5"
+              style={{ borderColor: 'var(--border-color)', opacity: 0.7 }}
+            >
+              <button
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setExpandedId(isExpanded ? null : trade.id);
+                }}
+                className="cursor-pointer text-[10px] hover:underline"
+                style={{ color: 'var(--text-secondary)' }}
+              >
+                {isExpanded ? '\u25B2' : '\u25BC'} {t('backtest.trade.detail')}
+              </button>
               {hasScores && entry && (
-                <button
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setExpandedId(isExpanded ? null : trade.id);
-                  }}
-                  className="ml-0.5 cursor-pointer rounded px-1.5 py-0.5 font-bold text-[10px] hover:opacity-80"
+                <span
+                  className="rounded px-1.5 py-0.5 font-bold text-[10px]"
                   style={{
                     color: 'var(--accent-color)',
                     background: 'var(--bg-secondary)',
                     border: '1px solid var(--border-color)',
                   }}
                 >
-                  {entry.total}
-                </button>
+                  {t('backtest.trade.score')} {entry.total}
+                </span>
               )}
             </div>
 
-            {/* Expandable score detail */}
-            {hasScores && isExpanded && (entry || exit) && (
+            {/* Expandable detail */}
+            {isExpanded && (
               <div
                 className="border-t px-2 py-2 space-y-2"
                 style={{ borderColor: 'var(--border-color)' }}
               >
-                {entry && (
+                {/* Trade info grid */}
+                <div className="grid grid-cols-2 gap-x-3 gap-y-1 text-[10px]">
+                  <div>
+                    <span style={{ color: 'var(--text-secondary)' }}>{t('backtest.trade.entryTime')}</span>
+                    <div style={{ color: 'var(--text-primary)' }}>{formatDateTime(trade.entryTime)}</div>
+                  </div>
+                  <div>
+                    <span style={{ color: 'var(--text-secondary)' }}>{t('backtest.trade.exitTime')}</span>
+                    <div style={{ color: 'var(--text-primary)' }}>{formatDateTime(trade.exitTime)}</div>
+                  </div>
+                  <div>
+                    <span style={{ color: 'var(--text-secondary)' }}>{t('backtest.trade.size')}</span>
+                    <div style={{ color: 'var(--text-primary)' }}>{trade.size.toFixed(6)}</div>
+                  </div>
+                  <div>
+                    <span style={{ color: 'var(--text-secondary)' }}>{t('backtest.trade.commission')}</span>
+                    <div style={{ color: 'var(--down-color)' }}>-${trade.commission.toFixed(4)}</div>
+                  </div>
+                </div>
+
+                {/* Score breakdown */}
+                {hasScores && entry && (
                   <ScoreBreakdown
                     label={t('backtest.trade.entryScore')}
                     labelColor="var(--up-color)"
@@ -606,7 +658,7 @@ function TradesTab({ result, onTradeClick }: { result: BacktestResult | null; on
                     maxScore={maxScore}
                   />
                 )}
-                {exit && (
+                {hasScores && exit && (
                   <ScoreBreakdown
                     label={t('backtest.trade.exitScore')}
                     labelColor="var(--down-color)"
