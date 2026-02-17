@@ -4,6 +4,7 @@ import type {
   BacktestResult,
   EquityPoint,
   Position,
+  ScoreDetail,
   Signal,
   Strategy,
   Trade,
@@ -54,7 +55,18 @@ export class BacktestEngine {
     if (this.position && data.length > 0) {
       const lastBar = data[data.length - 1];
       this.closePosition(lastBar.close, lastBar.time, data.length - 1);
-      this.recordEquity(lastBar);
+      // Update last equity point (already recorded in the loop) instead of pushing duplicate
+      if (this.equityCurve.length > 0) {
+        const last = this.equityCurve[this.equityCurve.length - 1];
+        const currentEquity = this.equity;
+        if (currentEquity > this.peakEquity) {
+          this.peakEquity = currentEquity;
+        }
+        const drawdown = this.peakEquity - currentEquity;
+        last.equity = currentEquity;
+        last.drawdown = drawdown;
+        last.drawdownPercent = this.peakEquity > 0 ? (drawdown / this.peakEquity) * 100 : 0;
+      }
     }
 
     return calculateMetrics(
@@ -87,7 +99,7 @@ export class BacktestEngine {
     if (signal.side === 'buy') {
       if (hasPosition && this.position!.side === 'short') {
         // Close short, then open long
-        this.closePosition(bar.close, bar.time, barIndex);
+        this.closePosition(bar.close, bar.time, barIndex, signal.scoreDetails);
         this.openPosition('long', bar, barIndex, signal, data);
       } else if (!hasPosition) {
         this.openPosition('long', bar, barIndex, signal, data);
@@ -96,7 +108,7 @@ export class BacktestEngine {
     } else if (signal.side === 'sell') {
       if (hasPosition && this.position!.side === 'long') {
         // Close long, then open short
-        this.closePosition(bar.close, bar.time, barIndex);
+        this.closePosition(bar.close, bar.time, barIndex, signal.scoreDetails);
         this.openPosition('short', bar, barIndex, signal, data);
       } else if (!hasPosition) {
         this.openPosition('short', bar, barIndex, signal, data);
@@ -128,6 +140,7 @@ export class BacktestEngine {
       entryTime: bar.time,
       entryBarIndex: barIndex,
       size,
+      entryScoreDetails: signal.scoreDetails,
     };
   }
 
@@ -135,6 +148,7 @@ export class BacktestEngine {
     rawExitPrice: number,
     exitTime: number,
     exitBarIndex: number,
+    exitScoreDetails?: ScoreDetail,
   ): void {
     if (!this.position) return;
 
@@ -168,6 +182,8 @@ export class BacktestEngine {
       pnlPercent,
       commission: totalCommission,
       bars: exitBarIndex - pos.entryBarIndex,
+      entryScoreDetails: pos.entryScoreDetails,
+      exitScoreDetails,
     });
 
     this.equity += pnl;

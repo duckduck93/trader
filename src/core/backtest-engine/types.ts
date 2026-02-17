@@ -6,11 +6,25 @@ export type OrderSide = 'buy' | 'sell';
 
 export type PositionSide = 'long' | 'short' | 'flat';
 
+export interface ScoreComponent {
+  base: number;      // base param score (e.g., 40)
+  weight: number;    // strength multiplier (0.2 ~ 1.5+)
+  weighted: number;  // round(base × weight)
+}
+
+export interface ScoreDetail {
+  ob: ScoreComponent;
+  fvg: ScoreComponent;
+  overlap: number;
+  total: number;
+}
+
 export interface Signal {
   side: OrderSide;
   size?: number; // quantity override (defaults to config.defaultQty)
   price?: number; // limit price (defaults to market: next bar open)
   label?: string; // display label for chart markers
+  scoreDetails?: ScoreDetail; // per-indicator score breakdown (duck strategy)
 }
 
 export interface Position {
@@ -19,6 +33,7 @@ export interface Position {
   entryTime: number;
   entryBarIndex: number;
   size: number;
+  entryScoreDetails?: ScoreDetail;
 }
 
 export interface Trade {
@@ -33,6 +48,8 @@ export interface Trade {
   pnlPercent: number;
   commission: number;
   bars: number; // how many bars the trade was held
+  entryScoreDetails?: ScoreDetail; // score breakdown at entry
+  exitScoreDetails?: ScoreDetail;  // score breakdown at exit
 }
 
 // ── Equity Curve ────────────────────────────────────────────────
@@ -133,4 +150,5 @@ export type BuiltinStrategyType =
   | 'SMA_CROSSOVER'
   | 'RSI_OVERBOUGHT_OVERSOLD'
   | 'MACD_CROSSOVER'
-  | 'BOLLINGER_BOUNCE';
+  | 'BOLLINGER_BOUNCE'
+  | 'DUCK_STRATEGY';

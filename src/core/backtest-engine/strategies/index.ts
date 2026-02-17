@@ -3,11 +3,13 @@ import { SmaCrossoverStrategy } from './smaCrossover';
 import { RsiStrategy } from './rsiStrategy';
 import { MacdStrategy } from './macdStrategy';
 import { BollingerBounceStrategy } from './bollingerStrategy';
+import { DuckStrategy } from './duckStrategy';
 
 export { SmaCrossoverStrategy } from './smaCrossover';
 export { RsiStrategy } from './rsiStrategy';
 export { MacdStrategy } from './macdStrategy';
 export { BollingerBounceStrategy } from './bollingerStrategy';
+export { DuckStrategy } from './duckStrategy';
 
 export function createStrategy(
   type: BuiltinStrategyType,
@@ -22,6 +24,8 @@ export function createStrategy(
       return new MacdStrategy(params);
     case 'BOLLINGER_BOUNCE':
       return new BollingerBounceStrategy(params);
+    case 'DUCK_STRATEGY':
+      return new DuckStrategy(params);
   }
 }
 
@@ -56,5 +60,11 @@ export const STRATEGY_REGISTRY: StrategyMeta[] = [
     name: 'Bollinger Bands Bounce',
     description: 'Buy when price touches lower band, sell when it touches upper band',
     defaultParams: { period: 20, stdDev: 2 },
+  },
+  {
+    type: 'DUCK_STRATEGY',
+    name: 'Duck Strategy (OB + FVG)',
+    description: 'Score-based long strategy using Order Blocks and Fair Value Gaps',
+    defaultParams: { swingLength: 5, obScore: 40, fvgScore: 30, entryThreshold: 40, exitThreshold: 40, maxAge: 100 },
   },
 ];

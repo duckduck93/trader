@@ -4,9 +4,11 @@ import { ChartManager } from '@/core/chart-engine/ChartManager';
 import { useChartData } from '../hooks/useChartData';
 import { useAppStore } from '@/shared/stores/appStore';
 import { useChartStore } from '@/shared/stores/chartStore';
+import { useBacktestStore } from '@/shared/stores/backtestStore';
 import { useTheme } from '@/app/providers/ThemeProvider';
 import { useDrawings } from '../hooks/useDrawings';
 import { useI18n } from '@/shared/i18n';
+import { TradeMarkerPrimitive } from '@/core/backtest-engine/TradeMarkerPrimitive';
 import {
   calculateSMA,
   calculateEMA,
@@ -41,9 +43,12 @@ export function ChartContainer() {
   const { data, loading, latestBar, loadMore } = useChartData(activeSymbol, timeframe);
   const { drawings, handleChartClick, activeDrawingTool } = useDrawings();
   const { t } = useI18n();
+  const backtestResult = useBacktestStore((s) => s.result);
+  const highlightedTradeId = useBacktestStore((s) => s.highlightedTradeId);
   const drawingLinesRef = useRef<IPriceLine[]>([]);
   const drawingPrimitivesRef = useRef<ISeriesPrimitive<Time>[]>([]);
   const obPrimitivesRef = useRef<ISeriesPrimitive<Time>[]>([]);
+  const tradeMarkerRef = useRef<ISeriesPrimitive<Time> | null>(null);
 
   // Create chart
   useEffect(() => {
@@ -212,6 +217,41 @@ export function ChartContainer() {
       }
     }
   }, [drawings, data]);
+
+  // Render backtest trade markers
+  useEffect(() => {
+    const manager = managerRef.current;
+    const series = manager?.getMainSeries();
+    if (!manager || !series) return;
+
+    // Remove old marker primitive
+    if (tradeMarkerRef.current) {
+      try { series.detachPrimitive(tradeMarkerRef.current); } catch { /* series may have been recreated */ }
+      tradeMarkerRef.current = null;
+    }
+
+    // Attach new markers if backtest result exists
+    if (backtestResult && backtestResult.trades.length > 0) {
+      const prim = new TradeMarkerPrimitive(backtestResult.trades, highlightedTradeId);
+      series.attachPrimitive(prim);
+      tradeMarkerRef.current = prim;
+    }
+  }, [backtestResult, highlightedTradeId, data]);
+
+  // Scroll to highlighted trade
+  useEffect(() => {
+    if (!highlightedTradeId || !backtestResult || !managerRef.current) return;
+    const chart = managerRef.current.getChart();
+    if (!chart) return;
+
+    const trade = backtestResult.trades.find((t) => t.id === highlightedTradeId);
+    if (!trade) return;
+
+    const timeScale = chart.timeScale();
+    const from = (trade.entryTime - (trade.exitTime - trade.entryTime) * 0.3) as UTCTimestamp;
+    const to = (trade.exitTime + (trade.exitTime - trade.entryTime) * 0.3) as UTCTimestamp;
+    timeScale.setVisibleRange({ from, to });
+  }, [highlightedTradeId, backtestResult]);
 
   // Handle chart clicks for drawing tools
   const onChartClick = useCallback(

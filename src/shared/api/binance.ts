@@ -7,8 +7,12 @@ export async function fetchKlines(
   interval: Timeframe,
   limit = 500,
   endTime?: number,
+  startTime?: number,
 ): Promise<OHLCV[]> {
   let url = `${BASE_URL}/klines?symbol=${symbol}&interval=${interval}&limit=${limit}`;
+  if (startTime !== undefined) {
+    url += `&startTime=${startTime}`;
+  }
   if (endTime !== undefined) {
     url += `&endTime=${endTime}`;
   }
@@ -23,6 +27,37 @@ export async function fetchKlines(
     close: parseFloat(k[4] as string),
     volume: parseFloat(k[5] as string),
   }));
+}
+
+/**
+ * Fetch all klines in a date range by paginating (Binance max 1000 per request).
+ */
+export async function fetchKlinesRange(
+  symbol: string,
+  interval: Timeframe,
+  startTimeMs: number,
+  endTimeMs: number,
+): Promise<OHLCV[]> {
+  const allBars: OHLCV[] = [];
+  let cursor = startTimeMs;
+  const BATCH = 1000;
+
+  while (cursor < endTimeMs) {
+    const batch = await fetchKlines(symbol, interval, BATCH, endTimeMs, cursor);
+    if (batch.length === 0) break;
+
+    allBars.push(...batch);
+
+    // Next cursor = last bar's open time in ms + 1
+    const lastTimeMs = batch[batch.length - 1].time * 1000;
+    const nextCursor = lastTimeMs + 1;
+    if (nextCursor <= cursor) break; // safety: no progress
+    cursor = nextCursor;
+
+    if (batch.length < BATCH) break; // no more data
+  }
+
+  return allBars;
 }
 
 export async function fetchExchangeInfo(): Promise<SymbolInfo[]> {

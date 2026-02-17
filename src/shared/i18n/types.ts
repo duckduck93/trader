@@ -133,12 +133,24 @@ export interface TranslationKeys {
   'backtest.trade.exit': string;
   'backtest.trade.pnl': string;
   'backtest.trade.bars': string;
+  'backtest.trade.score': string;
+  'backtest.trade.ob': string;
+  'backtest.trade.fvg': string;
+  'backtest.trade.overlap': string;
+  'backtest.trade.weight': string;
+  'backtest.trade.entryScore': string;
+  'backtest.trade.exitScore': string;
   'backtest.long': string;
   'backtest.short': string;
   'backtest.strategy.smaCrossover': string;
   'backtest.strategy.rsiOversoldOverbought': string;
   'backtest.strategy.macdCrossover': string;
   'backtest.strategy.bollingerBounce': string;
+  'backtest.strategy.duckStrategy': string;
+  'backtest.testPeriod': string;
+  'backtest.startDate': string;
+  'backtest.endDate': string;
+  'backtest.allPeriod': string;
 }
 
 export type TranslationKey = keyof TranslationKeys;

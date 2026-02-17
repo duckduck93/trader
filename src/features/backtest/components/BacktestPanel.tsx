@@ -8,12 +8,12 @@ import {
 } from 'lightweight-charts';
 import { useBacktestStore } from '@/shared/stores/backtestStore';
 import { useAppStore } from '@/shared/stores/appStore';
-import { useChartData } from '@/features/chart/hooks/useChartData';
 import { useTheme } from '@/app/providers/ThemeProvider';
+import { fetchKlinesRange } from '@/shared/api/binance';
 import { useI18n, type TranslationKey } from '@/shared/i18n';
 import { BacktestEngine } from '@/core/backtest-engine';
 import { createStrategy, STRATEGY_REGISTRY } from '@/core/backtest-engine/strategies';
-import type { BuiltinStrategyType, BacktestResult } from '@/core/backtest-engine/types';
+import type { BuiltinStrategyType, BacktestResult, ScoreDetail, ScoreComponent } from '@/core/backtest-engine/types';
 
 function asTime(t: number) {
   return t as UTCTimestamp;
@@ -23,19 +23,23 @@ export function BacktestPanel() {
   const { t } = useI18n();
   const { theme } = useTheme();
   const { activeSymbol, timeframe } = useAppStore();
-  const { data } = useChartData(activeSymbol, timeframe);
 
   const {
     strategyType,
     strategyParams,
     config,
+    startDate,
+    endDate,
     isRunning,
     result,
     setStrategyType,
     setStrategyParams,
     updateConfig,
+    setStartDate,
+    setEndDate,
     setRunning,
     setResult,
+    setHighlightedTradeId,
     reset,
   } = useBacktestStore();
 
@@ -49,27 +53,47 @@ export function BacktestPanel() {
     setStrategyParams({ ...meta.defaultParams });
   }, [setStrategyType, setStrategyParams]);
 
-  const handleRun = useCallback(() => {
-    if (data.length === 0 || isRunning) return;
+  const handleRun = useCallback(async () => {
+    if (isRunning) return;
+    if (!startDate || !endDate) return;
+
     setRunning(true);
 
-    // Run async to not block UI
-    setTimeout(() => {
+    try {
+      const startMs = new Date(startDate).getTime();
+      const endMs = new Date(endDate + 'T23:59:59').getTime();
+
+      if (startMs >= endMs) {
+        setRunning(false);
+        return;
+      }
+
+      const fetchedData = await fetchKlinesRange(activeSymbol, timeframe, startMs, endMs);
+
+      if (fetchedData.length === 0) {
+        setRunning(false);
+        return;
+      }
+
       const strategy = createStrategy(strategyType, strategyParams);
       const engine = new BacktestEngine(config);
-      const backtestResult = engine.run(strategy, data, {
+      const backtestResult = engine.run(strategy, fetchedData, {
         symbol: activeSymbol,
         timeframe,
       });
       setResult(backtestResult);
       setActiveTab('results');
-    }, 10);
-  }, [data, isRunning, strategyType, strategyParams, config, activeSymbol, timeframe, setRunning, setResult]);
+    } catch (err) {
+      console.error('Backtest fetch failed:', err);
+      setRunning(false);
+    }
+  }, [isRunning, strategyType, strategyParams, config, startDate, endDate, activeSymbol, timeframe, setRunning, setResult]);
 
   const strategyNameKey = `backtest.strategy.${
     strategyType === 'SMA_CROSSOVER' ? 'smaCrossover' :
     strategyType === 'RSI_OVERBOUGHT_OVERSOLD' ? 'rsiOversoldOverbought' :
     strategyType === 'MACD_CROSSOVER' ? 'macdCrossover' :
+    strategyType === 'DUCK_STRATEGY' ? 'duckStrategy' :
     'bollingerBounce'
   }` as TranslationKey;
 
@@ -121,18 +145,22 @@ export function BacktestPanel() {
             strategyType={strategyType}
             strategyParams={strategyParams}
             config={config}
+            startDate={startDate}
+            endDate={endDate}
             strategyNameKey={strategyNameKey}
             selectedMeta={selectedMeta}
             onStrategyChange={handleStrategyChange}
             onParamChange={(key, val) => setStrategyParams({ ...strategyParams, [key]: val })}
             onConfigChange={updateConfig}
+            onStartDateChange={setStartDate}
+            onEndDateChange={setEndDate}
           />
         )}
         {activeTab === 'results' && (
           <ResultsTab result={result} theme={theme} />
         )}
         {activeTab === 'trades' && (
-          <TradesTab result={result} />
+          <TradesTab result={result} onTradeClick={setHighlightedTradeId} />
         )}
       </div>
 
@@ -140,7 +168,7 @@ export function BacktestPanel() {
       <div className="border-t p-3" style={{ borderColor: 'var(--border-color)' }}>
         <button
           onClick={handleRun}
-          disabled={isRunning || data.length === 0}
+          disabled={isRunning || !startDate || !endDate}
           className="w-full rounded-md py-2 text-sm font-medium cursor-pointer transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
           style={{
             background: 'var(--accent-color)',
@@ -160,25 +188,80 @@ interface ConfigTabProps {
   strategyType: BuiltinStrategyType;
   strategyParams: Record<string, number>;
   config: { initialCapital: number; commissionPercent: number; slippagePercent: number; defaultQty: number };
+  startDate: string;
+  endDate: string;
   strategyNameKey: TranslationKey;
   selectedMeta: { type: BuiltinStrategyType; defaultParams: Record<string, number> };
   onStrategyChange: (type: BuiltinStrategyType) => void;
   onParamChange: (key: string, val: number) => void;
   onConfigChange: (updates: Record<string, number>) => void;
+  onStartDateChange: (date: string) => void;
+  onEndDateChange: (date: string) => void;
 }
 
 function ConfigTab({
   strategyType,
   strategyParams,
   config,
+  startDate,
+  endDate,
   onStrategyChange,
   onParamChange,
   onConfigChange,
+  onStartDateChange,
+  onEndDateChange,
 }: ConfigTabProps) {
   const { t } = useI18n();
 
   return (
     <div className="space-y-4">
+      {/* Test Period */}
+      <Section title={t('backtest.testPeriod')}>
+        <div className="mb-2">
+          <label className="mb-0.5 block text-xs" style={{ color: 'var(--text-secondary)' }}>
+            {t('backtest.startDate')}
+          </label>
+          <input
+            type="date"
+            value={startDate}
+            onChange={(e) => onStartDateChange(e.target.value)}
+            className="w-full rounded-md border px-2 py-1 text-xs"
+            style={{
+              background: 'var(--bg-primary)',
+              borderColor: 'var(--border-color)',
+              color: 'var(--text-primary)',
+              colorScheme: 'dark',
+            }}
+          />
+        </div>
+        <div className="mb-2">
+          <label className="mb-0.5 block text-xs" style={{ color: 'var(--text-secondary)' }}>
+            {t('backtest.endDate')}
+          </label>
+          <input
+            type="date"
+            value={endDate}
+            onChange={(e) => onEndDateChange(e.target.value)}
+            className="w-full rounded-md border px-2 py-1 text-xs"
+            style={{
+              background: 'var(--bg-primary)',
+              borderColor: 'var(--border-color)',
+              color: 'var(--text-primary)',
+              colorScheme: 'dark',
+            }}
+          />
+        </div>
+        {(startDate || endDate) && (
+          <button
+            onClick={() => { onStartDateChange(''); onEndDateChange(''); }}
+            className="text-xs cursor-pointer hover:underline"
+            style={{ color: 'var(--accent-color)' }}
+          >
+            {t('backtest.allPeriod')}
+          </button>
+        )}
+      </Section>
+
       {/* Strategy Selection */}
       <Section title={t('backtest.strategy')}>
         <select
@@ -196,6 +279,7 @@ function ConfigTab({
               s.type === 'SMA_CROSSOVER' ? 'smaCrossover' :
               s.type === 'RSI_OVERBOUGHT_OVERSOLD' ? 'rsiOversoldOverbought' :
               s.type === 'MACD_CROSSOVER' ? 'macdCrossover' :
+              s.type === 'DUCK_STRATEGY' ? 'duckStrategy' :
               'bollingerBounce'
             }` as TranslationKey;
             return (
@@ -381,15 +465,19 @@ function EquityChart({ result, theme }: { result: BacktestResult; theme: string 
     const curve = result.equityCurve;
     const maxPoints = 500;
     const step = curve.length > maxPoints ? Math.floor(curve.length / maxPoints) : 1;
-    const downsampled = [];
+    const downsampled: { time: UTCTimestamp; value: number }[] = [];
     for (let i = 0; i < curve.length; i += step) {
-      downsampled.push({ time: asTime(curve[i].time), value: curve[i].equity });
+      const time = asTime(curve[i].time);
+      if (downsampled.length === 0 || downsampled[downsampled.length - 1].time < time) {
+        downsampled.push({ time, value: curve[i].equity });
+      }
     }
     // Always include last point
     if (curve.length > 0) {
       const last = curve[curve.length - 1];
-      if (downsampled[downsampled.length - 1]?.time !== asTime(last.time)) {
-        downsampled.push({ time: asTime(last.time), value: last.equity });
+      const lastTime = asTime(last.time);
+      if (downsampled.length === 0 || downsampled[downsampled.length - 1].time < lastTime) {
+        downsampled.push({ time: lastTime, value: last.equity });
       }
     }
 
@@ -424,8 +512,10 @@ function EquityChart({ result, theme }: { result: BacktestResult; theme: string 
 
 // ── Trades Tab ──────────────────────────────────────────────────
 
-function TradesTab({ result }: { result: BacktestResult | null }) {
+function TradesTab({ result, onTradeClick }: { result: BacktestResult | null; onTradeClick: (id: number | null) => void }) {
   const { t } = useI18n();
+  const highlightedTradeId = useBacktestStore((s) => s.highlightedTradeId);
+  const [expandedId, setExpandedId] = useState<number | null>(null);
 
   if (!result || result.trades.length === 0) {
     return (
@@ -437,46 +527,204 @@ function TradesTab({ result }: { result: BacktestResult | null }) {
     );
   }
 
+  const hasScores = result.trades.some((tr) => tr.entryScoreDetails || tr.exitScoreDetails);
+  // Compute max score across all trades for bar scaling
+  const maxScore = hasScores
+    ? Math.max(...result.trades.map((tr) => Math.max(
+        tr.entryScoreDetails?.total ?? 0,
+        tr.exitScoreDetails?.total ?? 0,
+      )))
+    : 100;
+
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full text-xs" style={{ color: 'var(--text-primary)' }}>
-        <thead>
-          <tr style={{ color: 'var(--text-secondary)' }}>
-            <th className="px-1 py-1 text-left">{t('backtest.trade.id')}</th>
-            <th className="px-1 py-1 text-left">{t('backtest.trade.side')}</th>
-            <th className="px-1 py-1 text-right">{t('backtest.trade.entry')}</th>
-            <th className="px-1 py-1 text-right">{t('backtest.trade.exit')}</th>
-            <th className="px-1 py-1 text-right">{t('backtest.trade.pnl')}</th>
-            <th className="px-1 py-1 text-right">{t('backtest.trade.bars')}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {result.trades.map((trade) => (
-            <tr
-              key={trade.id}
-              className="border-t transition-colors hover:bg-[var(--bg-tertiary)]"
-              style={{ borderColor: 'var(--border-color)' }}
+    <div className="space-y-1">
+      {result.trades.map((trade) => {
+        const isHighlighted = highlightedTradeId === trade.id;
+        const isExpanded = expandedId === trade.id;
+        const entry = trade.entryScoreDetails;
+        const exit = trade.exitScoreDetails;
+
+        return (
+          <div
+            key={trade.id}
+            className="rounded-md border transition-colors"
+            style={{
+              borderColor: isHighlighted ? 'var(--accent-color)' : 'var(--border-color)',
+              background: isHighlighted ? 'var(--bg-tertiary)' : 'var(--bg-primary)',
+            }}
+          >
+            {/* Compact row */}
+            <div
+              className="flex items-center gap-1.5 px-2 py-1.5 cursor-pointer text-xs"
+              onClick={() => onTradeClick(isHighlighted ? null : trade.id)}
             >
-              <td className="px-1 py-1">{trade.id}</td>
-              <td
-                className="px-1 py-1 font-medium"
+              <span style={{ color: 'var(--text-secondary)' }}>#{trade.id}</span>
+              <span
+                className="font-semibold"
                 style={{ color: trade.side === 'long' ? 'var(--up-color)' : 'var(--down-color)' }}
               >
                 {trade.side === 'long' ? t('backtest.long') : t('backtest.short')}
-              </td>
-              <td className="px-1 py-1 text-right">{formatPrice(trade.entryPrice)}</td>
-              <td className="px-1 py-1 text-right">{formatPrice(trade.exitPrice)}</td>
-              <td
-                className="px-1 py-1 text-right font-medium"
+              </span>
+              <span className="flex-1 text-right" style={{ color: 'var(--text-secondary)' }}>
+                {formatPrice(trade.entryPrice)}<span style={{ color: 'var(--text-secondary)', opacity: 0.5 }}>{' \u2192 '}</span>{formatPrice(trade.exitPrice)}
+              </span>
+              <span
+                className="min-w-[60px] text-right font-semibold"
                 style={{ color: trade.pnl >= 0 ? 'var(--up-color)' : 'var(--down-color)' }}
               >
                 {trade.pnl >= 0 ? '+' : ''}{trade.pnl.toFixed(2)}
-              </td>
-              <td className="px-1 py-1 text-right">{trade.bars}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+              </span>
+              {hasScores && entry && (
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setExpandedId(isExpanded ? null : trade.id);
+                  }}
+                  className="ml-0.5 cursor-pointer rounded px-1.5 py-0.5 font-bold text-[10px] hover:opacity-80"
+                  style={{
+                    color: 'var(--accent-color)',
+                    background: 'var(--bg-secondary)',
+                    border: '1px solid var(--border-color)',
+                  }}
+                >
+                  {entry.total}
+                </button>
+              )}
+            </div>
+
+            {/* Expandable score detail */}
+            {hasScores && isExpanded && (entry || exit) && (
+              <div
+                className="border-t px-2 py-2 space-y-2"
+                style={{ borderColor: 'var(--border-color)' }}
+              >
+                {entry && (
+                  <ScoreBreakdown
+                    label={t('backtest.trade.entryScore')}
+                    labelColor="var(--up-color)"
+                    detail={entry}
+                    maxScore={maxScore}
+                  />
+                )}
+                {exit && (
+                  <ScoreBreakdown
+                    label={t('backtest.trade.exitScore')}
+                    labelColor="var(--down-color)"
+                    detail={exit}
+                    maxScore={maxScore}
+                  />
+                )}
+              </div>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+// ── Score Breakdown with Bars ───────────────────────────────────
+
+function ScoreBreakdown({
+  label,
+  labelColor,
+  detail,
+  maxScore,
+}: {
+  label: string;
+  labelColor: string;
+  detail: ScoreDetail;
+  maxScore: number;
+}) {
+  const { t } = useI18n();
+  const barMax = Math.max(maxScore, 1);
+
+  return (
+    <div className="text-[10px]">
+      <div className="mb-1 flex items-center justify-between">
+        <span className="font-semibold" style={{ color: labelColor }}>{label}</span>
+        <span className="font-bold" style={{ color: 'var(--text-primary)' }}>{detail.total}</span>
+      </div>
+      <div className="space-y-1">
+        <ScoreBar
+          label={t('backtest.trade.ob')}
+          comp={detail.ob}
+          maxScore={barMax}
+          color="#f59e0b"
+        />
+        <ScoreBar
+          label={t('backtest.trade.fvg')}
+          comp={detail.fvg}
+          maxScore={barMax}
+          color="#8b5cf6"
+        />
+        {detail.overlap > 0 && (
+          <div className="flex items-center gap-1.5">
+            <span className="w-7 text-right" style={{ color: 'var(--text-secondary)' }}>
+              {t('backtest.trade.overlap')}
+            </span>
+            <div className="flex-1 flex items-center gap-1">
+              <div
+                className="h-3 rounded-sm"
+                style={{
+                  width: `${Math.min((detail.overlap / barMax) * 100, 100)}%`,
+                  minWidth: '4px',
+                  background: 'var(--accent-color)',
+                  opacity: 0.7,
+                }}
+              />
+            </div>
+            <span className="w-10 text-right font-medium" style={{ color: 'var(--accent-color)' }}>
+              +{detail.overlap}
+            </span>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function ScoreBar({
+  label,
+  comp,
+  maxScore,
+  color,
+}: {
+  label: string;
+  comp: ScoreComponent;
+  maxScore: number;
+  color: string;
+}) {
+  const barPercent = Math.min((comp.weighted / maxScore) * 100, 100);
+  const hasWeight = comp.weight > 0;
+
+  return (
+    <div className="flex items-center gap-1.5">
+      <span className="w-7 text-right" style={{ color: 'var(--text-secondary)' }}>
+        {label}
+      </span>
+      <div className="flex-1 relative h-3 rounded-sm overflow-hidden" style={{ background: 'var(--bg-secondary)' }}>
+        <div
+          className="absolute inset-y-0 left-0 rounded-sm transition-all"
+          style={{
+            width: `${barPercent}%`,
+            minWidth: hasWeight ? '4px' : '0px',
+            background: color,
+            opacity: 0.8,
+          }}
+        />
+      </div>
+      <span className="w-10 text-right font-medium" style={{ color: hasWeight ? 'var(--text-primary)' : 'var(--text-secondary)' }}>
+        {comp.weighted}
+      </span>
+      {hasWeight && (
+        <span className="w-11 text-right" style={{ color: 'var(--text-secondary)', fontSize: '9px' }}>
+          {'\u00D7'}{comp.weight.toFixed(2)}
+        </span>
+      )}
+      {!hasWeight && (
+        <span className="w-11" />
+      )}
     </div>
   );
 }
