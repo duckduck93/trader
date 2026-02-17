@@ -4,10 +4,15 @@ import { ChartTypeSelector } from './ChartTypeSelector';
 import { IndicatorSelector } from './IndicatorSelector';
 import { LanguageSelector } from './LanguageSelector';
 import { useTheme } from '@/app/providers/ThemeProvider';
+import { useI18n } from '@/shared/i18n';
+import { useBacktestStore } from '@/shared/stores/backtestStore';
 import { Button } from '@/shared/ui/Button';
 
 export function Header() {
   const { theme, toggleTheme } = useTheme();
+  const { t } = useI18n();
+  const panelOpen = useBacktestStore((s) => s.panelOpen);
+  const togglePanel = useBacktestStore((s) => s.togglePanel);
 
   return (
     <header
@@ -21,6 +26,10 @@ export function Header() {
       <ChartTypeSelector />
       <div className="mx-1.5 h-5 w-px" style={{ background: 'var(--border-color)', opacity: 0.5 }} />
       <IndicatorSelector />
+      <div className="mx-1.5 h-5 w-px" style={{ background: 'var(--border-color)', opacity: 0.5 }} />
+      <Button size="sm" variant="ghost" active={panelOpen} onClick={togglePanel}>
+        {t('backtest.title')}
+      </Button>
       <div className="flex-1" />
       <LanguageSelector />
       <Button size="sm" variant="ghost" onClick={toggleTheme}>

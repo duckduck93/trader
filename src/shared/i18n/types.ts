@@ -98,6 +98,47 @@ export interface TranslationKeys {
   'edu.alert.conditionCross': string;
   'edu.watchlist': string;
   'edu.alert': string;
+
+  // Backtest
+  'backtest.title': string;
+  'backtest.strategy': string;
+  'backtest.params': string;
+  'backtest.config': string;
+  'backtest.initialCapital': string;
+  'backtest.commission': string;
+  'backtest.slippage': string;
+  'backtest.positionSize': string;
+  'backtest.run': string;
+  'backtest.running': string;
+  'backtest.reset': string;
+  'backtest.results': string;
+  'backtest.noResults': string;
+  'backtest.netProfit': string;
+  'backtest.winRate': string;
+  'backtest.totalTrades': string;
+  'backtest.profitFactor': string;
+  'backtest.maxDrawdown': string;
+  'backtest.sharpeRatio': string;
+  'backtest.avgWin': string;
+  'backtest.avgLoss': string;
+  'backtest.largestWin': string;
+  'backtest.largestLoss': string;
+  'backtest.avgBars': string;
+  'backtest.payoffRatio': string;
+  'backtest.equityCurve': string;
+  'backtest.trades': string;
+  'backtest.trade.id': string;
+  'backtest.trade.side': string;
+  'backtest.trade.entry': string;
+  'backtest.trade.exit': string;
+  'backtest.trade.pnl': string;
+  'backtest.trade.bars': string;
+  'backtest.long': string;
+  'backtest.short': string;
+  'backtest.strategy.smaCrossover': string;
+  'backtest.strategy.rsiOversoldOverbought': string;
+  'backtest.strategy.macdCrossover': string;
+  'backtest.strategy.bollingerBounce': string;
 }
 
 export type TranslationKey = keyof TranslationKeys;
