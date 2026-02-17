@@ -14,7 +14,7 @@ export const router = createBrowserRouter([
         },
       },
       {
-        path: 'backtest',
+        path: 'simulation',
         lazy: async () => {
           const { BacktestSimulationPage } = await import('@/features/backtest/components/BacktestSimulationPage');
           return { Component: BacktestSimulationPage };

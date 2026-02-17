@@ -33,6 +33,8 @@ export interface Position {
   entryTime: number;
   entryBarIndex: number;
   size: number;
+  stopLoss: number | null;   // SL price level (null = disabled)
+  takeProfit: number | null;  // TP price level (null = disabled)
   entryScoreDetails?: ScoreDetail;
 }
 
@@ -69,6 +71,8 @@ export interface BacktestConfig {
   slippagePercent: number; // e.g. 0.05 = 0.05%
   defaultQty: number; // percentage of equity per trade (0-100)
   pyramiding: number; // max concurrent same-direction entries (0 = no pyramiding)
+  stopLossPercent: number; // e.g. 2 = 2% from entry (0 = disabled)
+  takeProfitPercent: number; // e.g. 4 = 4% from entry (0 = disabled)
 }
 
 export const DEFAULT_CONFIG: BacktestConfig = {
@@ -77,6 +81,8 @@ export const DEFAULT_CONFIG: BacktestConfig = {
   slippagePercent: 0.05,
   defaultQty: 100, // 100% of equity
   pyramiding: 0,
+  stopLossPercent: 0,
+  takeProfitPercent: 0,
 };
 
 // ── Result ──────────────────────────────────────────────────────

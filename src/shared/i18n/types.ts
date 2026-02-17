@@ -1,6 +1,10 @@
 export type Locale = 'ko' | 'en';
 
 export interface TranslationKeys {
+  // Nav
+  'nav.chart': string;
+  'nav.simulation': string;
+
   // Header
   'header.tradingViewClone': string;
   'header.binanceData': string;
@@ -183,6 +187,65 @@ export interface TranslationKeys {
   'simulation.equity': string;
   'simulation.pnl': string;
   'simulation.recentTrades': string;
+
+  // Performance Panel
+  'performance.overview': string;
+  'performance.tradeList': string;
+  'performance.charts': string;
+  'performance.profitability': string;
+  'performance.risk': string;
+  'performance.tradeStats': string;
+  'performance.netProfit': string;
+  'performance.netProfitPercent': string;
+  'performance.grossProfit': string;
+  'performance.grossLoss': string;
+  'performance.profitFactor': string;
+  'performance.expectedPayoff': string;
+  'performance.returnOnCapital': string;
+  'performance.maxDrawdown': string;
+  'performance.maxDrawdownPercent': string;
+  'performance.maxDrawdownDuration': string;
+  'performance.sharpeRatio': string;
+  'performance.sortinoRatio': string;
+  'performance.calmarRatio': string;
+  'performance.winRate': string;
+  'performance.longWinRate': string;
+  'performance.shortWinRate': string;
+  'performance.avgWin': string;
+  'performance.avgLoss': string;
+  'performance.payoffRatio': string;
+  'performance.maxConsecutiveWins': string;
+  'performance.maxConsecutiveLosses': string;
+  'performance.avgBarsInTrade': string;
+  'performance.largestWin': string;
+  'performance.largestLoss': string;
+  'performance.totalTrades': string;
+  'performance.winningTrades': string;
+  'performance.losingTrades': string;
+  'performance.longTrades': string;
+  'performance.shortTrades': string;
+  'performance.all': string;
+  'performance.long': string;
+  'performance.short': string;
+  'performance.colId': string;
+  'performance.colSide': string;
+  'performance.colEntryTime': string;
+  'performance.colEntryPrice': string;
+  'performance.colExitTime': string;
+  'performance.colExitPrice': string;
+  'performance.colPnl': string;
+  'performance.colPnlPercent': string;
+  'performance.colCommission': string;
+  'performance.colBars': string;
+  'performance.equityCurve': string;
+  'performance.drawdown': string;
+  'performance.pnlDistribution': string;
+  'performance.cumulativePnl': string;
+  'performance.bars': string;
+
+  // SL/TP
+  'backtest.stopLoss': string;
+  'backtest.takeProfit': string;
 }
 
 export type TranslationKey = keyof TranslationKeys;

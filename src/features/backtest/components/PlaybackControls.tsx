@@ -38,7 +38,7 @@ export function PlaybackControls({
 
   return (
     <div
-      className="flex flex-col gap-2 border-t px-3 py-2"
+      className="flex flex-col gap-2 border-b px-3 py-2"
       style={{ borderColor: 'var(--border-color)', background: 'var(--bg-secondary)' }}
     >
       {/* Progress bar */}

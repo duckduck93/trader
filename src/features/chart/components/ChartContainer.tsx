@@ -1,14 +1,12 @@
-import { useEffect, useRef, useCallback } from 'react';
+import { useEffect, useRef, useCallback, useState } from 'react';
 import { LineSeries, type UTCTimestamp, type IPriceLine, type ISeriesPrimitive, type Time } from 'lightweight-charts';
 import { ChartManager } from '@/core/chart-engine/ChartManager';
 import { useChartData } from '../hooks/useChartData';
 import { useAppStore } from '@/shared/stores/appStore';
 import { useChartStore } from '@/shared/stores/chartStore';
-import { useBacktestStore } from '@/shared/stores/backtestStore';
 import { useTheme } from '@/app/providers/ThemeProvider';
 import { useDrawings } from '../hooks/useDrawings';
 import { useI18n } from '@/shared/i18n';
-import { TradeMarkerPrimitive } from '@/core/backtest-engine/TradeMarkerPrimitive';
 import {
   calculateSMA,
   calculateEMA,
@@ -25,10 +23,92 @@ import { renderFibonacci } from '@/core/drawing-engine/tools/FibonacciRetracemen
 import { TrendLinePrimitive } from '@/core/drawing-engine/tools/TrendLine';
 import { RayPrimitive } from '@/core/drawing-engine/tools/Ray';
 import { VerticalLinePrimitive } from '@/core/drawing-engine/tools/VerticalLine';
+import { ChartLegend, type OverlayLegendEntry } from './ChartLegend';
+import { ChartTooltip } from './ChartTooltip';
 import type { IndicatorConfig, OHLCV } from '@/shared/types/market';
 
 function asTime(t: number) {
   return t as UTCTimestamp;
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function computeOverlayData(ind: IndicatorConfig, data: OHLCV[]): any[] | null {
+  switch (ind.type) {
+    case 'SMA': return calculateSMA(data, ind.params.period);
+    case 'EMA': return calculateEMA(data, ind.params.period);
+    case 'BollingerBands': return calculateBollingerBands(data, ind.params.period, ind.params.stdDev);
+    case 'VWAP': return calculateVWAP(data);
+    case 'Ichimoku': return calculateIchimoku(data, ind.params.tenkan, ind.params.kijun, ind.params.senkouB);
+    default: return null;
+  }
+}
+
+export function buildOverlayEntries(
+  indicators: IndicatorConfig[],
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  dataMap: Map<string, any[]>,
+  time: number,
+): OverlayLegendEntry[] {
+  const entries: OverlayLegendEntry[] = [];
+
+  for (const ind of indicators) {
+    if (!ind.visible) continue;
+    const calcData = dataMap.get(ind.id);
+    if (!calcData) continue;
+
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const entry = calcData.find((d: any) => d.time === time);
+    if (!entry) continue;
+
+    switch (ind.type) {
+      case 'SMA':
+        entries.push({
+          label: `SMA (${ind.params.period})`,
+          color: ind.color || '#2196f3',
+          values: [{ name: '', value: entry.value }],
+        });
+        break;
+      case 'EMA':
+        entries.push({
+          label: `EMA (${ind.params.period})`,
+          color: ind.color || '#ff9800',
+          values: [{ name: '', value: entry.value }],
+        });
+        break;
+      case 'BollingerBands':
+        entries.push({
+          label: `BB (${ind.params.period}, ${ind.params.stdDev})`,
+          color: ind.color || '#7e57c2',
+          values: [
+            { name: 'U', value: entry.upper },
+            { name: 'M', value: entry.middle },
+            { name: 'L', value: entry.lower },
+          ],
+        });
+        break;
+      case 'VWAP':
+        entries.push({
+          label: 'VWAP',
+          color: ind.color || '#e91e63',
+          values: [{ name: '', value: entry.value }],
+        });
+        break;
+      case 'Ichimoku':
+        entries.push({
+          label: 'Ichimoku',
+          color: ind.color || '#e91e63',
+          values: [
+            ...(entry.tenkan != null ? [{ name: 'T', value: entry.tenkan, color: '#0496ff' }] : []),
+            ...(entry.kijun != null ? [{ name: 'K', value: entry.kijun, color: '#991515' }] : []),
+            ...(entry.senkouA != null ? [{ name: 'A', value: entry.senkouA, color: '#459915' }] : []),
+            ...(entry.senkouB != null ? [{ name: 'B', value: entry.senkouB, color: '#991515' }] : []),
+          ],
+        });
+        break;
+    }
+  }
+
+  return entries;
 }
 
 export function ChartContainer() {
@@ -36,6 +116,8 @@ export function ChartContainer() {
   const managerRef = useRef<ChartManager | null>(null);
   const animFrameRef = useRef<number>(0);
   const isInitialLoadRef = useRef(true);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const indicatorDataRef = useRef<Map<string, any[]>>(new Map());
 
   const { activeSymbol, timeframe, chartType } = useAppStore();
   const indicators = useChartStore((s) => s.indicators);
@@ -43,12 +125,19 @@ export function ChartContainer() {
   const { data, loading, latestBar, loadMore } = useChartData(activeSymbol, timeframe);
   const { drawings, handleChartClick, activeDrawingTool } = useDrawings();
   const { t } = useI18n();
-  const backtestResult = useBacktestStore((s) => s.result);
-  const highlightedTradeId = useBacktestStore((s) => s.highlightedTradeId);
   const drawingLinesRef = useRef<IPriceLine[]>([]);
   const drawingPrimitivesRef = useRef<ISeriesPrimitive<Time>[]>([]);
   const obPrimitivesRef = useRef<ISeriesPrimitive<Time>[]>([]);
-  const tradeMarkerRef = useRef<TradeMarkerPrimitive | null>(null);
+
+  // Legend state
+  const [legendBar, setLegendBar] = useState<OHLCV | null>(null);
+  const [overlayEntries, setOverlayEntries] = useState<OverlayLegendEntry[]>([]);
+
+  // Tooltip state (right-click triggered)
+  const [tooltipPos, setTooltipPos] = useState<{ x: number; y: number } | null>(null);
+  const [tooltipBar, setTooltipBar] = useState<OHLCV | null>(null);
+  const [tooltipOverlays, setTooltipOverlays] = useState<OverlayLegendEntry[]>([]);
+  const [containerSize, setContainerSize] = useState<{ w: number; h: number }>({ w: 0, h: 0 });
 
   // Create chart
   useEffect(() => {
@@ -110,6 +199,9 @@ export function ChartContainer() {
     }
     obPrimitivesRef.current = [];
 
+    // Clear cached indicator data
+    indicatorDataRef.current.clear();
+
     // Add overlay indicators
     const overlayIndicators = indicators.filter((ind) =>
       ['SMA', 'EMA', 'BollingerBands', 'VWAP', 'Ichimoku', 'OrderBlock', 'FVG'].includes(ind.type) && ind.visible,
@@ -120,7 +212,6 @@ export function ChartContainer() {
         const series = manager.getMainSeries();
         if (!series) continue;
         const blocks = calculateOrderBlocks(data, ind.params.swingLength, ind.params.maxBlocks);
-        // Build end time map: OB start time -> mitigated time or last data time
         const endTimes = new Map<number, number>();
         for (const block of blocks) {
           if (block.mitigated && block.mitigatedIndex < data.length) {
@@ -148,10 +239,113 @@ export function ChartContainer() {
         series.attachPrimitive(prim);
         obPrimitivesRef.current.push(prim);
       } else {
-        addOverlayToChart(manager, chart, ind, data);
+        // Calculate and cache indicator data, then render series
+        const calcData = computeOverlayData(ind, data);
+        if (calcData) {
+          indicatorDataRef.current.set(ind.id, calcData);
+          addOverlaySeriesToChart(manager, chart, ind, calcData);
+        }
       }
     }
   }, [indicators, data, theme]);
+
+  // Track container size for tooltip positioning
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container) return;
+    const obs = new ResizeObserver((entries) => {
+      for (const entry of entries) {
+        setContainerSize({ w: entry.contentRect.width, h: entry.contentRect.height });
+      }
+    });
+    obs.observe(container);
+    setContainerSize({ w: container.clientWidth, h: container.clientHeight });
+    return () => obs.disconnect();
+  }, [activeSymbol, timeframe]);
+
+  // Crosshair move subscription for legend
+  useEffect(() => {
+    const chart = managerRef.current?.getChart();
+    if (!chart) return;
+
+    // Initialize legend with latest bar
+    if (data.length > 0) {
+      const lastBar = data[data.length - 1];
+      setLegendBar(lastBar);
+      setOverlayEntries(buildOverlayEntries(indicators, indicatorDataRef.current, lastBar.time));
+    }
+
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const handler = (param: any) => {
+      const time = param.time as number | undefined;
+
+      // Update store for IndicatorPane sync
+      useChartStore.getState().setCrosshair(null, time ?? null);
+
+      if (!time) {
+        // Mouse left chart - show latest bar
+        const chartData = managerRef.current?.getData() ?? data;
+        if (chartData.length > 0) {
+          const lastBar = chartData[chartData.length - 1];
+          setLegendBar(lastBar);
+          setOverlayEntries(buildOverlayEntries(indicators, indicatorDataRef.current, lastBar.time));
+        }
+        return;
+      }
+
+      // Find bar at crosshair time
+      const chartData = managerRef.current?.getData() ?? data;
+      const bar = chartData.find((d: OHLCV) => d.time === time);
+      if (bar) setLegendBar(bar);
+      setOverlayEntries(buildOverlayEntries(indicators, indicatorDataRef.current, time));
+    };
+
+    chart.subscribeCrosshairMove(handler);
+    return () => chart.unsubscribeCrosshairMove(handler);
+  }, [data, indicators]);
+
+  // Right-click to show tooltip, click/Escape to dismiss
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container) return;
+
+    const onContextMenu = (e: MouseEvent) => {
+      e.preventDefault();
+      const manager = managerRef.current;
+      if (!manager) return;
+      const chart = manager.getChart();
+      const series = manager.getMainSeries();
+      if (!chart || !series) return;
+
+      const time = chart.timeScale().coordinateToTime(e.offsetX) as number | null;
+      if (!time) return;
+
+      const chartData = manager.getData();
+      const bar = chartData.find((d: OHLCV) => d.time === time);
+      if (!bar) return;
+
+      setTooltipBar(bar);
+      setTooltipOverlays(buildOverlayEntries(indicators, indicatorDataRef.current, time));
+      setTooltipPos({ x: e.offsetX, y: e.offsetY });
+    };
+
+    const onDismiss = () => {
+      setTooltipPos(null);
+    };
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setTooltipPos(null);
+    };
+
+    container.addEventListener('contextmenu', onContextMenu);
+    container.addEventListener('mousedown', onDismiss);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      container.removeEventListener('contextmenu', onContextMenu);
+      container.removeEventListener('mousedown', onDismiss);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [indicators, data]);
 
   // Render drawings
   useEffect(() => {
@@ -218,48 +412,6 @@ export function ChartContainer() {
     }
   }, [drawings, data]);
 
-  // Render backtest trade markers (attach/detach on result change)
-  useEffect(() => {
-    const manager = managerRef.current;
-    const series = manager?.getMainSeries();
-    if (!manager || !series) return;
-
-    // Remove old marker primitive
-    if (tradeMarkerRef.current) {
-      try { series.detachPrimitive(tradeMarkerRef.current); } catch { /* series may have been recreated */ }
-      tradeMarkerRef.current = null;
-    }
-
-    // Attach new markers if backtest result exists
-    if (backtestResult && backtestResult.trades.length > 0) {
-      const prim = new TradeMarkerPrimitive(backtestResult.trades, highlightedTradeId);
-      series.attachPrimitive(prim);
-      tradeMarkerRef.current = prim;
-    }
-  }, [backtestResult, data]);
-
-  // Update highlighted trade without recreating primitive
-  useEffect(() => {
-    if (tradeMarkerRef.current) {
-      tradeMarkerRef.current.setHighlightedId(highlightedTradeId);
-    }
-  }, [highlightedTradeId]);
-
-  // Scroll to highlighted trade
-  useEffect(() => {
-    if (!highlightedTradeId || !backtestResult || !managerRef.current) return;
-    const chart = managerRef.current.getChart();
-    if (!chart) return;
-
-    const trade = backtestResult.trades.find((t) => t.id === highlightedTradeId);
-    if (!trade) return;
-
-    const timeScale = chart.timeScale();
-    const from = (trade.entryTime - (trade.exitTime - trade.entryTime) * 0.3) as UTCTimestamp;
-    const to = (trade.exitTime + (trade.exitTime - trade.entryTime) * 0.3) as UTCTimestamp;
-    timeScale.setVisibleRange({ from, to });
-  }, [highlightedTradeId, backtestResult]);
-
   // Handle chart clicks for drawing tools
   const onChartClick = useCallback(
     (e: MouseEvent) => {
@@ -296,7 +448,6 @@ export function ChartContainer() {
       const logicalRange = chart.timeScale().getVisibleLogicalRange();
       if (!logicalRange) return;
 
-      // When left edge of visible range is near the beginning of data, load more
       if (logicalRange.from < 10) {
         loadMore();
       }
@@ -330,79 +481,84 @@ export function ChartContainer() {
           <span style={{ color: 'var(--text-secondary)' }}>{t('chart.loading')}</span>
         </div>
       )}
+      <ChartLegend symbol={activeSymbol} bar={legendBar} overlays={overlayEntries} />
+      <ChartTooltip
+        x={tooltipPos?.x ?? 0}
+        y={tooltipPos?.y ?? 0}
+        visible={tooltipPos !== null}
+        bar={tooltipBar}
+        overlays={tooltipOverlays}
+        containerWidth={containerSize.w}
+        containerHeight={containerSize.h}
+      />
       <div ref={containerRef} className="h-full w-full" style={{ cursor: activeDrawingTool ? 'crosshair' : undefined }} />
     </div>
   );
 }
 
-function addOverlayToChart(
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function addOverlaySeriesToChart(
   manager: ChartManager,
-  chart: ReturnType<ChartManager['getChart']>,
+  chart: NonNullable<ReturnType<ChartManager['getChart']>>,
   ind: IndicatorConfig,
-  data: OHLCV[],
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  calcData: any[],
 ) {
-  if (!chart) return;
-
   switch (ind.type) {
     case 'SMA': {
-      const smaData = calculateSMA(data, ind.params.period);
       const series = chart.addSeries(LineSeries, { color: ind.color, lineWidth: 1 });
-      series.setData(smaData.map((d) => ({ time: asTime(d.time), value: d.value })));
+      series.setData(calcData.map((d) => ({ time: asTime(d.time), value: d.value })));
       manager.addOverlay(ind.id, series);
       break;
     }
     case 'EMA': {
-      const emaData = calculateEMA(data, ind.params.period);
       const series = chart.addSeries(LineSeries, { color: ind.color, lineWidth: 1 });
-      series.setData(emaData.map((d) => ({ time: asTime(d.time), value: d.value })));
+      series.setData(calcData.map((d) => ({ time: asTime(d.time), value: d.value })));
       manager.addOverlay(ind.id, series);
       break;
     }
     case 'BollingerBands': {
-      const bbData = calculateBollingerBands(data, ind.params.period, ind.params.stdDev);
       const upper = chart.addSeries(LineSeries, { color: ind.color ?? '#7e57c2', lineWidth: 1 });
-      upper.setData(bbData.map((d) => ({ time: asTime(d.time), value: d.upper })));
+      upper.setData(calcData.map((d) => ({ time: asTime(d.time), value: d.upper })));
       manager.addOverlay(`${ind.id}_upper`, upper);
 
       const middle = chart.addSeries(LineSeries, { color: ind.color ?? '#7e57c2', lineWidth: 1, lineStyle: 2 });
-      middle.setData(bbData.map((d) => ({ time: asTime(d.time), value: d.middle })));
+      middle.setData(calcData.map((d) => ({ time: asTime(d.time), value: d.middle })));
       manager.addOverlay(`${ind.id}_middle`, middle);
 
       const lower = chart.addSeries(LineSeries, { color: ind.color ?? '#7e57c2', lineWidth: 1 });
-      lower.setData(bbData.map((d) => ({ time: asTime(d.time), value: d.lower })));
+      lower.setData(calcData.map((d) => ({ time: asTime(d.time), value: d.lower })));
       manager.addOverlay(`${ind.id}_lower`, lower);
       break;
     }
     case 'VWAP': {
-      const vwapData = calculateVWAP(data);
       const series = chart.addSeries(LineSeries, { color: ind.color, lineWidth: 1 });
-      series.setData(vwapData.map((d) => ({ time: asTime(d.time), value: d.value })));
+      series.setData(calcData.map((d) => ({ time: asTime(d.time), value: d.value })));
       manager.addOverlay(ind.id, series);
       break;
     }
     case 'Ichimoku': {
-      const ichData = calculateIchimoku(data, ind.params.tenkan, ind.params.kijun, ind.params.senkouB);
       const tenkan = chart.addSeries(LineSeries, { color: '#0496ff', lineWidth: 1 });
       tenkan.setData(
-        ichData.filter((d) => d.tenkan !== null).map((d) => ({ time: asTime(d.time), value: d.tenkan! })),
+        calcData.filter((d) => d.tenkan !== null).map((d) => ({ time: asTime(d.time), value: d.tenkan! })),
       );
       manager.addOverlay(`${ind.id}_tenkan`, tenkan);
 
       const kijun = chart.addSeries(LineSeries, { color: '#991515', lineWidth: 1 });
       kijun.setData(
-        ichData.filter((d) => d.kijun !== null).map((d) => ({ time: asTime(d.time), value: d.kijun! })),
+        calcData.filter((d) => d.kijun !== null).map((d) => ({ time: asTime(d.time), value: d.kijun! })),
       );
       manager.addOverlay(`${ind.id}_kijun`, kijun);
 
       const senkouA = chart.addSeries(LineSeries, { color: '#459915', lineWidth: 1 });
       senkouA.setData(
-        ichData.filter((d) => d.senkouA !== null).map((d) => ({ time: asTime(d.time), value: d.senkouA! })),
+        calcData.filter((d) => d.senkouA !== null).map((d) => ({ time: asTime(d.time), value: d.senkouA! })),
       );
       manager.addOverlay(`${ind.id}_senkouA`, senkouA);
 
       const senkouB = chart.addSeries(LineSeries, { color: '#991515', lineWidth: 1, lineStyle: 2 });
       senkouB.setData(
-        ichData.filter((d) => d.senkouB !== null).map((d) => ({ time: asTime(d.time), value: d.senkouB! })),
+        calcData.filter((d) => d.senkouB !== null).map((d) => ({ time: asTime(d.time), value: d.senkouB! })),
       );
       manager.addOverlay(`${ind.id}_senkouB`, senkouB);
       break;

@@ -1,28 +1,22 @@
-import { useNavigate, useLocation } from 'react-router';
 import { SymbolSearch } from './SymbolSearch';
 import { TimeframeSelector } from './TimeframeSelector';
 import { ChartTypeSelector } from './ChartTypeSelector';
 import { IndicatorSelector } from './IndicatorSelector';
 import { LanguageSelector } from './LanguageSelector';
+import { HamburgerMenu } from './HamburgerMenu';
 import { useTheme } from '@/app/providers/ThemeProvider';
-import { useI18n } from '@/shared/i18n';
-import { useBacktestStore } from '@/shared/stores/backtestStore';
 import { Button } from '@/shared/ui/Button';
 
 export function Header() {
   const { theme, toggleTheme } = useTheme();
-  const { t } = useI18n();
-  const navigate = useNavigate();
-  const location = useLocation();
-  const panelOpen = useBacktestStore((s) => s.panelOpen);
-  const togglePanel = useBacktestStore((s) => s.togglePanel);
-  const isBacktestPage = location.pathname === '/backtest';
 
   return (
     <header
       className="flex h-11 items-center gap-1.5 border-b px-3"
       style={{ background: 'var(--bg-secondary)', borderColor: 'var(--border-color)' }}
     >
+      <HamburgerMenu />
+      <div className="mx-1.5 h-5 w-px" style={{ background: 'var(--border-color)', opacity: 0.5 }} />
       <SymbolSearch />
       <div className="mx-1.5 h-5 w-px" style={{ background: 'var(--border-color)', opacity: 0.5 }} />
       <TimeframeSelector />
@@ -30,18 +24,6 @@ export function Header() {
       <ChartTypeSelector />
       <div className="mx-1.5 h-5 w-px" style={{ background: 'var(--border-color)', opacity: 0.5 }} />
       <IndicatorSelector />
-      <div className="mx-1.5 h-5 w-px" style={{ background: 'var(--border-color)', opacity: 0.5 }} />
-      <Button size="sm" variant="ghost" active={panelOpen} onClick={togglePanel}>
-        {t('backtest.title')}
-      </Button>
-      <Button
-        size="sm"
-        variant="ghost"
-        active={isBacktestPage}
-        onClick={() => navigate(isBacktestPage ? '/' : '/backtest')}
-      >
-        {t('simulation.title')}
-      </Button>
       <div className="flex-1" />
       <LanguageSelector />
       <Button size="sm" variant="ghost" onClick={toggleTheme}>

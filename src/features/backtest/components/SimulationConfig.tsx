@@ -1,38 +1,25 @@
 import { useI18n } from '@/shared/i18n';
-import type { TranslationKey } from '@/shared/i18n';
 import { useSimulationStore } from '@/shared/stores/simulationStore';
-import { STRATEGY_REGISTRY, createStrategy } from '@/core/backtest-engine/strategies';
-import type { BuiltinStrategyType } from '@/core/backtest-engine/types';
 
-const TIMEFRAMES = ['1m', '3m', '5m', '15m', '30m', '1h', '2h', '4h', '6h', '8h', '12h', '1d', '3d', '1w', '1M'];
+interface SimulationConfigProps {
+  onLoad: () => void;
+  canLoad: boolean;
+  isLoading: boolean;
+}
 
-export function SimulationConfig() {
+export function SimulationConfig({ onLoad, canLoad, isLoading }: SimulationConfigProps) {
   const { t } = useI18n();
   const {
-    strategyType,
-    strategyParams,
     config,
     startDate,
     endDate,
-    symbol,
-    timeframe,
     status,
-    setStrategyType,
-    setStrategyParams,
     updateConfig,
     setStartDate,
     setEndDate,
-    setSymbol,
-    setTimeframe,
   } = useSimulationStore();
 
   const isLocked = status === 'playing' || status === 'loading';
-
-  const handleStrategyChange = (type: BuiltinStrategyType) => {
-    const meta = STRATEGY_REGISTRY.find((s) => s.type === type)!;
-    setStrategyType(type);
-    setStrategyParams({ ...meta.defaultParams });
-  };
 
   return (
     <div
@@ -55,47 +42,6 @@ export function SimulationConfig() {
       </div>
 
       <div className="flex-1 overflow-y-auto p-3 space-y-4">
-        {/* Symbol & Timeframe */}
-        <Section title={t('simulation.market')}>
-          <div className="mb-2">
-            <label className="mb-0.5 block text-[10px]" style={{ color: 'var(--text-secondary)' }}>
-              {t('alert.symbol')}
-            </label>
-            <input
-              type="text"
-              value={symbol}
-              onChange={(e) => setSymbol(e.target.value.toUpperCase())}
-              disabled={isLocked}
-              className="w-full rounded-md border px-2 py-1 text-xs disabled:opacity-50"
-              style={{
-                background: 'var(--bg-primary)',
-                borderColor: 'var(--border-color)',
-                color: 'var(--text-primary)',
-              }}
-            />
-          </div>
-          <div>
-            <label className="mb-0.5 block text-[10px]" style={{ color: 'var(--text-secondary)' }}>
-              {t('simulation.timeframe')}
-            </label>
-            <select
-              value={timeframe}
-              onChange={(e) => setTimeframe(e.target.value)}
-              disabled={isLocked}
-              className="w-full rounded-md border px-2 py-1.5 text-xs disabled:opacity-50"
-              style={{
-                background: 'var(--bg-primary)',
-                borderColor: 'var(--border-color)',
-                color: 'var(--text-primary)',
-              }}
-            >
-              {TIMEFRAMES.map((tf) => (
-                <option key={tf} value={tf}>{tf}</option>
-              ))}
-            </select>
-          </div>
-        </Section>
-
         {/* Test Period */}
         <Section title={t('backtest.testPeriod')}>
           <div className="mb-2">
@@ -136,67 +82,6 @@ export function SimulationConfig() {
           </div>
         </Section>
 
-        {/* Strategy */}
-        <Section title={t('backtest.strategy')}>
-          <select
-            value={strategyType}
-            onChange={(e) => handleStrategyChange(e.target.value as BuiltinStrategyType)}
-            disabled={isLocked}
-            className="w-full rounded-md border px-2 py-1.5 text-xs disabled:opacity-50"
-            style={{
-              background: 'var(--bg-primary)',
-              borderColor: 'var(--border-color)',
-              color: 'var(--text-primary)',
-            }}
-          >
-            {STRATEGY_REGISTRY.map((s) => {
-              const key = `backtest.strategy.${
-                s.type === 'SMA_CROSSOVER' ? 'smaCrossover' :
-                s.type === 'RSI_OVERBOUGHT_OVERSOLD' ? 'rsiOversoldOverbought' :
-                s.type === 'MACD_CROSSOVER' ? 'macdCrossover' :
-                s.type === 'DUCK_STRATEGY' ? 'duckStrategy' :
-                'bollingerBounce'
-              }` as TranslationKey;
-              return (
-                <option key={s.type} value={s.type}>{t(key)}</option>
-              );
-            })}
-          </select>
-          <p className="mt-1 text-[10px]" style={{ color: 'var(--text-secondary)' }}>
-            {STRATEGY_REGISTRY.find((s) => s.type === strategyType)?.description}
-          </p>
-        </Section>
-
-        {/* Strategy Params */}
-        <Section title={t('backtest.params')}>
-          {Object.entries(strategyParams).map(([key, value]) => {
-            const strategy = createStrategy(strategyType, strategyParams);
-            const paramMeta = strategy.params[key];
-            return (
-              <div key={key} className="mb-2">
-                <label className="mb-0.5 block text-[10px]" style={{ color: 'var(--text-secondary)' }}>
-                  {paramMeta?.label ?? key}
-                </label>
-                <input
-                  type="number"
-                  value={value}
-                  min={paramMeta?.min}
-                  max={paramMeta?.max}
-                  step={paramMeta?.step}
-                  onChange={(e) => setStrategyParams({ ...strategyParams, [key]: Number(e.target.value) })}
-                  disabled={isLocked}
-                  className="w-full rounded-md border px-2 py-1 text-xs disabled:opacity-50"
-                  style={{
-                    background: 'var(--bg-primary)',
-                    borderColor: 'var(--border-color)',
-                    color: 'var(--text-primary)',
-                  }}
-                />
-              </div>
-            );
-          })}
-        </Section>
-
         {/* Backtest Config */}
         <Section title={t('backtest.config')}>
           <ConfigInput
@@ -234,7 +119,37 @@ export function SimulationConfig() {
             max={100}
             disabled={isLocked}
           />
+          <ConfigInput
+            label={t('backtest.stopLoss')}
+            value={config.stopLossPercent}
+            onChange={(v) => updateConfig({ stopLossPercent: v })}
+            step={0.5}
+            min={0}
+            max={50}
+            disabled={isLocked}
+          />
+          <ConfigInput
+            label={t('backtest.takeProfit')}
+            value={config.takeProfitPercent}
+            onChange={(v) => updateConfig({ takeProfitPercent: v })}
+            step={0.5}
+            min={0}
+            max={100}
+            disabled={isLocked}
+          />
         </Section>
+      </div>
+
+      {/* Load Data Button */}
+      <div className="border-t p-3" style={{ borderColor: 'var(--border-color)' }}>
+        <button
+          onClick={onLoad}
+          disabled={!canLoad || isLoading}
+          className="w-full rounded-md px-4 py-2 text-xs font-medium cursor-pointer transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+          style={{ background: 'var(--accent-color)', color: '#fff' }}
+        >
+          {isLoading ? t('simulation.loading') : t('simulation.loadData')}
+        </button>
       </div>
     </div>
   );

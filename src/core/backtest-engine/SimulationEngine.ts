@@ -94,6 +94,9 @@ export class SimulationEngine {
 
     this.lastSignal = signal;
 
+    // Check SL/TP before processing new signal
+    this.checkStopLossTakeProfit(bar, this.currentIndex);
+
     if (signal) {
       this.processSignal(signal, bar, this.currentIndex);
     }
@@ -142,6 +145,9 @@ export class SimulationEngine {
       });
 
       this.lastSignal = signal;
+
+      // Check SL/TP before processing new signal
+      this.checkStopLossTakeProfit(bar, i);
 
       if (signal) {
         this.processSignal(signal, bar, i);
@@ -223,12 +229,32 @@ export class SimulationEngine {
     const commission = allocAmount * (this.config.commissionPercent / 100);
     const size = (allocAmount - commission) / entryPrice;
 
+    // Calculate SL/TP price levels
+    const slPct = this.config.stopLossPercent;
+    const tpPct = this.config.takeProfitPercent;
+
+    let stopLoss: number | null = null;
+    let takeProfit: number | null = null;
+
+    if (slPct > 0) {
+      stopLoss = side === 'long'
+        ? entryPrice * (1 - slPct / 100)
+        : entryPrice * (1 + slPct / 100);
+    }
+    if (tpPct > 0) {
+      takeProfit = side === 'long'
+        ? entryPrice * (1 + tpPct / 100)
+        : entryPrice * (1 - tpPct / 100);
+    }
+
     this.position = {
       side,
       entryPrice,
       entryTime: bar.time,
       entryBarIndex: barIndex,
       size,
+      stopLoss,
+      takeProfit,
       entryScoreDetails: signal.scoreDetails,
     };
   }
@@ -277,6 +303,36 @@ export class SimulationEngine {
 
     this.equity += pnl;
     this.position = null;
+  }
+
+  private checkStopLossTakeProfit(bar: OHLCV, barIndex: number): void {
+    if (!this.position) return;
+
+    const pos = this.position;
+
+    // Check take-profit first (more favorable exit)
+    if (pos.takeProfit !== null) {
+      const tpHit = pos.side === 'long'
+        ? bar.high >= pos.takeProfit
+        : bar.low <= pos.takeProfit;
+
+      if (tpHit) {
+        this.closePosition(pos.takeProfit, bar.time, barIndex);
+        return;
+      }
+    }
+
+    // Check stop-loss
+    if (pos.stopLoss !== null) {
+      const slHit = pos.side === 'long'
+        ? bar.low <= pos.stopLoss
+        : bar.high >= pos.stopLoss;
+
+      if (slHit) {
+        this.closePosition(pos.stopLoss, bar.time, barIndex);
+        return;
+      }
+    }
   }
 
   private recordEquity(bar: OHLCV): void {
